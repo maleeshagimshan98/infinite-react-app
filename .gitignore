@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables: .env and *.local files stay local (.env.example is committed)
+.env
+*.local
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+# Saved Playwright login state (cookies and tokens)
+playwright/.auth/
+
+# Logs and temporary files
+logs/
+*.log
+npm-debug.log*
+vite.config.*.timestamp-*
+
+# Editors and IDEs (.vscode/extensions.json can be shared)
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Personal Claude Code settings (.claude/settings.json and .claude/skills are shared)
+.claude/settings.local.json
+
+# GitHub Copilot app modernization runtime
+.github/modernize/.runtime/
+
+# Docs
+Docs/TODO.yml
+Docs/BACKLOG.yml

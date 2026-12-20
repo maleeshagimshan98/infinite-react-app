@@ -1,0 +1,194 @@
+# App components guide
+
+`_app` components hold the app's core, app-level behaviour: the current user, access and refresh tokens, the side
+drawer, modals, overlays and API calls. They read and change that state through the app-wide store slices
+(`src/store`).
+
+- **`_app` components always live in `src/components/_app/`**, one folder each:
+  `src/components/_app/{name}/{name}.component.tsx`. Never put one in a feature folder or anywhere else in
+  `src/components`. A feature that needs one imports it from `@/components/_app/…`.
+- A shared or feature component that changes app-level state, directly or as a side effect, either wraps an `_app`
+  component or dispatches the app-wide slice actions itself.
+- How to write any component, `_app` ones included: [Component guide](../component/README.md).
+
+## Index
+
+| Component                                         | File (under `src/components/_app/`)           | What it does and wraps                                            | Store state                       |
+| ------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------- | --------------------------------- |
+| [`Page`](#page)                                   | `page/page.component.tsx`                     | Wraps the content of every main view and sets the app bar title.  | Writes `appData.appBar.title`     |
+| [`Modal`](#modal)                                 | `modal/modal.component.tsx`                   | Renders its children as a modal while `isOpen` is `true`.         | None yet                          |
+| [`SideDrawer`](#sidedrawer)                       | `side-drawer/side-drawer.component.tsx`       | Renders its children only while the side drawer is open.          | Reads `appData.sideDrawer.isOpen` |
+| [`AppBarWrapper`](#appbarwrapper)                 | `app-bar/app-bar-wrapper.component.tsx`       | Positions the app bar at the top or bottom and wraps its content. | None                              |
+| [`PageUnderConstruction`](#pageunderconstruction) | `utils/page-under-construction.component.tsx` | A placeholder page for routes that aren't built yet.              | None                              |
+
+Types:
+
+| Type          | File                             | Shape                             | Used by                     |
+| ------------- | -------------------------------- | --------------------------------- | --------------------------- |
+| `IBreadcrumb` | `breadcrumb/breadcrumb.types.ts` | `{ label: string; path: string }` | `appData.appBar.breadcrumb` |
+
+## `Page`
+
+`@/components/_app/page/page.component`
+
+**What it does and wraps.** It wraps the whole content of a view and dispatches `setAppBarTitle(appBarTitle)`, so
+the `AppBar` shows the page's title. When `appBarTitle` is `''` it dispatches nothing, and the current title stays.
+With `scrollable`, it adds the `inf-page` class.
+
+**How to use it.**
+
+| Prop            | Type        | Default | Notes                                                             |
+| --------------- | ----------- | ------- | ----------------------------------------------------------------- |
+| `appBarTitle`   | `string`    | `''`    | Title shown in the app bar. `''` keeps the current title.         |
+| `isDataLoading` | `boolean`   | `false` | Meant to show a pre-loader while data loads. Not implemented yet. |
+| `scrollable`    | `boolean`   | `false` | Adds the `inf-page` class.                                        |
+| `analyticsData` | `unknown`   | —       | Not used yet.                                                     |
+| `children`      | `ReactNode` | —       | The page content.                                                 |
+
+```tsx
+import type React from 'react';
+import { Page } from '@/components/_app/page/page.component';
+
+const OrderListView: React.FC = () => {
+  return (
+    <Page appBarTitle="Orders">
+      <OrderTable />
+    </Page>
+  );
+};
+```
+
+**When to use it.** Around the content of every main view (`{ViewName}View`): one outer `Page` per view, with the
+view's `appBarTitle`. Inside it, a child `Page` wraps a full-page overlay, which advanced apps need, such as the
+Google Cloud or AWS consoles. Give the child an `appBarTitle` to change the title while it shows, or leave it out to
+keep the view's. See [Views and the `Page` wrapper](../feature/README.md#views-and-the-page-wrapper).
+
+**Known gaps.**
+
+- It dispatches `setAppBarTitle` while rendering, on every render.
+- `isDataLoading` does nothing: the pre-loader is still a TODO in the code.
+- `analyticsData` is accepted but unused.
+- The back-button behaviour (hide active modals) needs the modal manager, which doesn't exist yet.
+
+## `Modal`
+
+`@/components/_app/modal/modal.component`
+
+**What it does and wraps.** It renders `children` inside a `div.inf-modal` while `isOpen` is `true`, and nothing
+otherwise.
+
+**How to use it.**
+
+| Prop       | Type         | Required | Notes                     |
+| ---------- | ------------ | -------- | ------------------------- |
+| `isOpen`   | `boolean`    | yes      | Show or hide the modal.   |
+| `close`    | `() => void` | no       | Accepted, not called yet. |
+| `children` | `ReactNode`  | yes      | The modal content.        |
+
+```tsx
+<Modal isOpen={isOpen}>
+  <h2>Order 42</h2>
+  <p>…</p>
+</Modal>
+```
+
+**When to use it.** For any modal. Its open state belongs in the modal manager slice once it exists, never in the
+opening component's `useState`. See [Modals](../component/README.md#modals) and the
+[modal manager](../store-slice/README.md#modal-manager-planned).
+
+**Known gaps.**
+
+- `close` is never called, and the component doesn't set the overlay status (`isOverlayPresent`).
+- It isn't connected to the modal manager yet.
+
+## `SideDrawer`
+
+`@/components/_app/side-drawer/side-drawer.component`
+
+**What it does and wraps.** It reads `appData.sideDrawer.isOpen` and renders `children` in the drawer panel only
+while it's `true`.
+
+**How to use it.**
+
+| Prop       | Type        | Required | Notes                 |
+| ---------- | ----------- | -------- | --------------------- |
+| `children` | `ReactNode` | no       | The drawer's content. |
+
+Open and close it with `setSideDrawerOpen()` and `setSideDrawerClose()` from `@/store/app/app-data.slice`. `AppBar`
+does this from its toggle button.
+
+```tsx
+<SideDrawer>
+  <ul>{/* menu items */}</ul>
+</SideDrawer>
+```
+
+**When to use it.** For content that belongs in the side drawer. `SideMenu` (`src/components/side-menu`) renders the
+app's menu in it.
+
+## `AppBarWrapper`
+
+`@/components/_app/app-bar/app-bar-wrapper.component`
+
+**What it does and wraps.** It wraps the app bar's content in a `div.inf-app-bar` with a shadow, placed at the top
+(`TOP`) or bottom (`BOTTOM`).
+
+**How to use it.**
+
+| Prop             | Type                      | Required | Notes          |
+| ---------------- | ------------------------- | -------- | -------------- |
+| `position`       | `'TOP' \| 'BOTTOM'`       | yes      | Where it sits. |
+| `showBackButton` | `boolean`                 | yes      | Not used yet.  |
+| `data`           | `Record<string, unknown>` | no       | Not used yet.  |
+| `children`       | `ReactNode`               | no       | The bar.       |
+
+```tsx
+<AppBarWrapper position="TOP" showBackButton={true}>
+  <nav>…</nav>
+</AppBarWrapper>
+```
+
+**When to use it.** Only to build the app bar. `AppBar` (`src/components/appbar`) already uses it, so views never
+render it directly. They set the title through `Page`.
+
+**Known gaps.**
+
+- `showBackButton` and `data` are ignored.
+- `BOTTOM` adds the class `bottom`, which isn't a Tailwind utility (Tailwind's are `bottom-0`, `bottom-4`, …), so
+  it has no effect.
+
+## `PageUnderConstruction`
+
+`@/components/_app/utils/page-under-construction.component`
+
+**What it does and wraps.** It renders a centred "Page Under Construction" card. It has no props and doesn't touch
+the store.
+
+**How to use it.**
+
+```tsx
+export const reportsRoutes: RouteObject[] = [{ path: '/reports', element: <PageUnderConstruction /> }];
+```
+
+**When to use it.** As the element of a route whose view isn't built yet, so the link works in the meantime.
+
+## Other known gaps
+
+- The `inf-page`, `inf-modal` and `inf-app-bar` classes used by `Page`, `Modal` and `AppBarWrapper` aren't defined
+  in any stylesheet yet, so they have no effect.
+- Only `Page` has a spec. The other `_app` components have none yet.
+
+## Adding an `_app` component
+
+1. **Check it's an `_app` component.** It's one when its job is to wrap or change app-level state: user, tokens,
+   side drawer, modals, overlays, API calls. Anything else goes in `src/components/` (app-wide reusable or shared)
+   or `features/{feature}/components/` (one feature).
+2. **Create it in `src/components/_app/`**, always: `src/components/_app/{name}/{name}.component.tsx`. Types it
+   shares go in `src/components/_app/{name}/{name}.types.ts`.
+3. **Read app state with `useAppSelector` and change it only through slice actions** dispatched with
+   `useAppDispatch` (see the [Hook guide](../hook/README.md)). If the state or action it needs doesn't exist, ask
+   the user for its shape first (see the [Store slice guide](../store-slice/README.md)).
+4. **Follow the [Component guide](../component/README.md)** (named export, `{Name}Props` type, spec next to it).
+   An `_app` component may import other `_app` components and app-wide reusable ones, never shared or feature ones (see
+   [Import direction](../component/README.md#import-direction)).
+5. **Add it to the [Index](#index)** above, with a section that says what it does and wraps, how to use it and when.

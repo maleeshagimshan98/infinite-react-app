@@ -1,0 +1,18 @@
+# Prettier 3 also reads .gitignore. Build and test output is listed here too, for tools that read only this file.
+node_modules
+dist
+build
+coverage
+playwright-report
+test-results
+blob-report
+
+# Generated or third-party files
+*.min.js
+*.bundle.js
+*.log
+*.lock
+package-lock.json
+
+# Free-form outline, not valid YAML
+Docs/TODO.yml
