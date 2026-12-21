@@ -67,27 +67,35 @@ Decide in this order:
 A part that only makes sense inside one parent component is a [child](#child-components) of that parent, whatever
 the parent's kind.
 
+### Folders
+
+A component's folder is named after it (`search-bar/` holds `search-bar.component.tsx`), and its child components
+and spec sit beside it. Related components where none is the parent of the others (`AutoCompleteContainer`,
+`AutoCompleteItem`) may share one folder, named after the part their names share (`auto-complete/`). Each file is
+still `{component-name}.component.tsx`, and its name starts with the folder's name. Each of them keeps its own kind
+and rules.
+
 ### Existing components
 
 Check here, in the [App components guide](../app-components/README.md#index) and in the feature's `components/`
 folder before writing a new one.
 
-| Kind                        | Component               | File (under `src/components/`)                        |
-| --------------------------- | ----------------------- | ----------------------------------------------------- |
-| App-wide reusable           | `Button`                | `button/button.component.tsx`                         |
-| App-wide reusable           | `StatusLabel`           | `labels/status-label.component.tsx`                   |
-| App-wide reusable           | `GenericTable`          | `table/generic-table.component.tsx`                   |
-| App-wide reusable           | `ConfirmDeleteModal`    | `confirm-msg/confirm-delete-modal.component.tsx`      |
-| App-wide reusable           | `AutoCompleteContainer` | `auto-complete/auto-complete-container.component.tsx` |
-| App-wide reusable           | `AutoCompleteItem`      | `auto-complete/auto-complete-item.component.tsx`      |
-| Shared                      | `AppBar`                | `appbar/app-bar.component.tsx`                        |
-| Shared                      | `Navbar`                | `navbar/navbar.component.tsx` (not imported anywhere) |
-| Shared                      | `SearchBar`             | `search-bar/search-bar.component.tsx`                 |
-| Shared                      | `SideMenu`              | `side-menu/side-menu.component.tsx`                   |
-| Shared, child of `SideMenu` | `SideMenuItem`          | `side-menu/side-menu-item.component.tsx`              |
+| Kind                        | Component               | File (under `src/components/`)                            |
+| --------------------------- | ----------------------- | --------------------------------------------------------- |
+| App-wide reusable           | `Button`                | `button/button.component.tsx`                             |
+| App-wide reusable           | `StatusLabel`           | `status-label/status-label.component.tsx`                 |
+| App-wide reusable           | `GenericTable`          | `generic-table/generic-table.component.tsx`               |
+| App-wide reusable           | `ConfirmDeleteModal`    | `confirm-delete-modal/confirm-delete-modal.component.tsx` |
+| App-wide reusable           | `AutoCompleteContainer` | `auto-complete/auto-complete-container.component.tsx`     |
+| App-wide reusable           | `AutoCompleteItem`      | `auto-complete/auto-complete-item.component.tsx`          |
+| Shared                      | `AppBar`                | `app-bar/app-bar.component.tsx`                           |
+| Shared                      | `Navbar`                | `navbar/navbar.component.tsx` (not imported anywhere)     |
+| Shared                      | `SearchBar`             | `search-bar/search-bar.component.tsx`                     |
+| Shared                      | `SideMenu`              | `side-menu/side-menu.component.tsx`                       |
+| Shared, child of `SideMenu` | `SideMenuItem`          | `side-menu/side-menu-item.component.tsx`                  |
 
-No feature has components yet. Some of the files above don't follow this guide yet (folder names, handler prop
-names, where types are declared). They're listed in [`Docs/BACKLOG.yml`](../../BACKLOG.yml). Don't copy them.
+No feature has components yet. Some of the files above don't follow this guide yet (handler prop names, where
+types are declared). They're listed in [`Docs/BACKLOG.yml`](../../BACKLOG.yml). Don't copy them.
 
 When you add a component to `src/components` (outside `_app`), add its row here: its kind, name and file.
 
@@ -189,7 +197,7 @@ The parent fills the slot:
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { ConfirmDeleteModal } from '@/components/confirm-msg/confirm-delete-modal.component';
+import { ConfirmDeleteModal } from '@/components/confirm-delete-modal/confirm-delete-modal.component';
 
 describe('ConfirmDeleteModal', () => {
   it('calls onConfirm when Yes is clicked', async () => {
@@ -347,7 +355,8 @@ A child component is a part of one parent component, such as `SideMenuItem` in `
 - **File:** `{parent}-{part}.component.tsx`, in the parent's folder: `side-menu/side-menu-item.component.tsx`.
 - **Kind:** the same as its parent, with the same rules. A child of an app-wide reusable component owns no state
   either; a child of a shared component may dispatch, as `SideMenuItem` does.
-- **Used by its parent only.** Other components use the parent.
+- **Used by its parent only.** Other components use the parent. A part that other components use too isn't a
+  child. It may still share a folder with the components it belongs with (see [Folders](#folders)).
 - Types that the parent and the child share go in `{parent}.types.ts`.
 - Give it a spec of its own when it has behaviour worth testing on its own. Otherwise the parent's spec covers it.
 
@@ -374,8 +383,8 @@ Then confirm these with the user before writing code:
 1. **Kind:** app-wide reusable, shared, `_app`, feature or child (see [Pick the kind](#pick-the-kind)). A view
    follows the [Feature guide](../feature/README.md#views-and-the-page-wrapper). A component whose job is to wrap
    or change app-level state is an `_app` component and goes in `src/components/_app/`, never in a feature.
-2. **Name and folder:** the PascalCase name, its folder (`{component-name}/`) and its file
-   (`{component-name}.component.tsx`).
+2. **Name and folder:** the PascalCase name, its folder (`{component-name}/`, or a folder it shares with related
+   components, see [Folders](#folders)) and its file (`{component-name}.component.tsx`).
 3. **Props:** each prop's name and type, which are optional, and the `on{Event}` handlers it exposes.
 4. **App state:** whether it owns state or reads or changes store state. Any of these rules out app-wide reusable.
    It changes app-level state through the slice actions or by wrapping an `_app` component. If the state or action

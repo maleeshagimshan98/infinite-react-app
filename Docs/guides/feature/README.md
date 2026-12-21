@@ -313,7 +313,7 @@ Build bottom-up: reuse what exists, write the feature components, then compose t
 
 ```tsx
 import type React from 'react';
-import { StatusLabel } from '@/components/labels/status-label.component';
+import { StatusLabel } from '@/components/status-label/status-label.component';
 import type { IOrder } from '@/features/orders/types/order.model';
 
 type OrderTableRowProps = {

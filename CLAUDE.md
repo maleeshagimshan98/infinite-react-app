@@ -42,9 +42,10 @@ always live there, never in a feature),
   `type {ComponentName}Props = { … }` (a `type`, never an `interface`). Other modules may default-export
   (slices default-export their reducer).
 - Component kinds: app-wide reusable (`src/components`, no state, effects, store, router or API; provider hooks
-  are fine), shared (`src/components`, anything else), `_app`, feature, child. One `{component-name}/` folder each.
-  Imports go one way: view → feature → shared → `_app` → reusable; a feature never imports another feature's
-  components. See [Component](Docs/guides/component/README.md).
+  are fine), shared (`src/components`, anything else), `_app`, feature, child. One `{component-name}/` folder
+  each, children beside their parent; related components where none is the parent may share one folder named
+  after their common prefix (`auto-complete/`). Imports go one way: view → feature → shared → `_app` → reusable;
+  a feature never imports another feature's components. See [Component](Docs/guides/component/README.md).
 - Features: a view composes sections (a `<section>` or `<div>` grouping, not a component kind) and may read the
   store; feature components read and change state; `src/components` never read or change feature state. Data the
   store keeps comes from the server through `createAsyncThunk` in the feature's slice; only a one-off request whose

@@ -3,7 +3,7 @@
  */
 
 import type React from 'react';
-import { AppBarWrapper } from '@/components/_app/app-bar/app-bar-wrapper.component';
+import { AppBarWrapper } from '@/components/_app/app-bar-wrapper/app-bar-wrapper.component';
 import { FaAngleDoubleLeft, FaAngleDoubleRight } from 'react-icons/fa';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';

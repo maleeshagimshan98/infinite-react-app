@@ -16,9 +16,8 @@ export type AppBarWrapperProps = {
 const AppBarWrapper: React.FC<AppBarWrapperProps> = ({ position = 'TOP', children }) => {
   return (
     <div
-      className={cn('inf-app-bar', 'shadow-lg', {
+      className={cn('shadow-lg', {
         'top-0': position === 'TOP',
-        bottom: position === 'BOTTOM',
       })}
     >
       {children}

@@ -83,7 +83,8 @@ Check at least these, the rules most often broken:
   counts); no `console`.
 - **Names:** kebab-case folders; files with their suffix (`.component.tsx`, `.view.tsx`, `.slice.ts`, `.route.tsx`,
   `.service.ts`, `.model.ts`, `.types.ts`, `.utils.ts`, `.context.ts`, `.provider.tsx`), hooks as `use{HookName}.ts`;
-  a component folder named after its component; `{ViewName}View`, `on{Event}` props, `handle{Event}` functions,
+  a component folder named after its component (or, for related components where none is the parent, after their
+  common prefix, every file starting with it); `{ViewName}View`, `on{Event}` props, `handle{Event}` functions,
   verb-first camelCase actions, `I{PropertyName}State` interfaces, `type {Name}ContextValue`.
 - **Components:** a named export of a `React.FC` const; props as `type {Name}Props`, never an `interface`; the
   right kind for what it does and the right folder for that kind; imports only one way

@@ -82,7 +82,9 @@ what the request already answers, and say what you took from it.
 2. **Name:** a PascalCase noun for what it renders. Qualify generic words (`AutoCompleteContainer`, not
    `Container`). The folder is `{component-name}/` and the file `{component-name}.component.tsx`; the name is the
    PascalCase form of the file name. A child is named parent plus part: `SideMenuItem`, in
-   `side-menu/side-menu-item.component.tsx`.
+   `side-menu/side-menu-item.component.tsx`. Related components where none is the parent of the others
+   (`AutoCompleteContainer`, `AutoCompleteItem`) may share one folder, named after the part their names share
+   (`auto-complete/`); each file still starts with the folder's name.
 3. **Props:** each prop's name and type, which are optional and their defaults, the `on{Event}` handlers it exposes,
    and any `children` or slot props.
 4. **State:** whether it owns state, reads the store or changes it, and through which slice actions. Any of these

@@ -71,7 +71,7 @@ Actions are the `reducers` keys in `createSlice`. Name them in **camelCase, verb
 
 ### File and folder names
 
-**Folders are kebab-case:** `side-menu`, `auto-complete`, `confirm-msg`. The one exception is the underscore
+**Folders are kebab-case:** `side-menu`, `auto-complete`, `search-bar`. The one exception is the underscore
 prefix of `components/_app`, which marks app-level components.
 
 **Files are kebab-case with a type suffix**, except hooks:
@@ -98,7 +98,10 @@ prefix of `components/_app`, which marks app-level components.
   (`src/providers/{provider}/use{Provider}.ts`). See [Provider hooks](../hook/README.md#provider-hooks) for how to
   write and use them.
 - **Component folders are named after their component:** `search-bar/` holds `search-bar.component.tsx`, with its
-  child components and spec beside it. See the [Component guide](../component/README.md).
+  child components and spec beside it. Related components where none is the parent of the others
+  (`AutoCompleteContainer`, `AutoCompleteItem`) may share one folder, named after the part their names share
+  (`auto-complete/`). Each file still starts with the folder's name. See the
+  [Component guide](../component/README.md#folders).
 - **Provider components render JSX**, so they use `.tsx`.
 - **API services** live in `features/{feature}/api/`.
 - **Views** live in `features/{feature}/views/`. The file is the kebab-cased view name: `LoginView` →

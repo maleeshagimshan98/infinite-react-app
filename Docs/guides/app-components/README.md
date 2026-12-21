@@ -13,13 +13,13 @@ drawer, modals, overlays and API calls. They read and change that state through 
 
 ## Index
 
-| Component                                         | File (under `src/components/_app/`)           | What it does and wraps                                            | Store state                       |
-| ------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------- | --------------------------------- |
-| [`Page`](#page)                                   | `page/page.component.tsx`                     | Wraps the content of every main view and sets the app bar title.  | Writes `appData.appBar.title`     |
-| [`Modal`](#modal)                                 | `modal/modal.component.tsx`                   | Renders its children as a modal while `isOpen` is `true`.         | None yet                          |
-| [`SideDrawer`](#sidedrawer)                       | `side-drawer/side-drawer.component.tsx`       | Renders its children only while the side drawer is open.          | Reads `appData.sideDrawer.isOpen` |
-| [`AppBarWrapper`](#appbarwrapper)                 | `app-bar/app-bar-wrapper.component.tsx`       | Positions the app bar at the top or bottom and wraps its content. | None                              |
-| [`PageUnderConstruction`](#pageunderconstruction) | `utils/page-under-construction.component.tsx` | A placeholder page for routes that aren't built yet.              | None                              |
+| Component                                         | File (under `src/components/_app/`)                             | What it does and wraps                                            | Store state                       |
+| ------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------- |
+| [`Page`](#page)                                   | `page/page.component.tsx`                                       | Wraps the content of every main view and sets the app bar title.  | Writes `appData.appBar.title`     |
+| [`Modal`](#modal)                                 | `modal/modal.component.tsx`                                     | Renders its children as a modal while `isOpen` is `true`.         | None yet                          |
+| [`SideDrawer`](#sidedrawer)                       | `side-drawer/side-drawer.component.tsx`                         | Renders its children only while the side drawer is open.          | Reads `appData.sideDrawer.isOpen` |
+| [`AppBarWrapper`](#appbarwrapper)                 | `app-bar-wrapper/app-bar-wrapper.component.tsx`                 | Positions the app bar at the top or bottom and wraps its content. | None                              |
+| [`PageUnderConstruction`](#pageunderconstruction) | `page-under-construction/page-under-construction.component.tsx` | A placeholder page for routes that aren't built yet.              | None                              |
 
 Types:
 
@@ -33,7 +33,6 @@ Types:
 
 **What it does and wraps.** It wraps the whole content of a view and dispatches `setAppBarTitle(appBarTitle)`, so
 the `AppBar` shows the page's title. When `appBarTitle` is `''` it dispatches nothing, and the current title stays.
-With `scrollable`, it adds the `inf-page` class.
 
 **How to use it.**
 
@@ -41,7 +40,7 @@ With `scrollable`, it adds the `inf-page` class.
 | --------------- | ----------- | ------- | ----------------------------------------------------------------- |
 | `appBarTitle`   | `string`    | `''`    | Title shown in the app bar. `''` keeps the current title.         |
 | `isDataLoading` | `boolean`   | `false` | Meant to show a pre-loader while data loads. Not implemented yet. |
-| `scrollable`    | `boolean`   | `false` | Adds the `inf-page` class.                                        |
+| `scrollable`    | `boolean`   | `false` | Not implemented yet.                                              |
 | `analyticsData` | `unknown`   | —       | Not used yet.                                                     |
 | `children`      | `ReactNode` | —       | The page content.                                                 |
 
@@ -67,15 +66,15 @@ keep the view's. See [Views and the `Page` wrapper](../feature/README.md#views-a
 
 - It dispatches `setAppBarTitle` while rendering, on every render.
 - `isDataLoading` does nothing: the pre-loader is still a TODO in the code.
-- `analyticsData` is accepted but unused.
+- `scrollable` and `analyticsData` are accepted but unused.
 - The back-button behaviour (hide active modals) needs the modal manager, which doesn't exist yet.
 
 ## `Modal`
 
 `@/components/_app/modal/modal.component`
 
-**What it does and wraps.** It renders `children` inside a `div.inf-modal` while `isOpen` is `true`, and nothing
-otherwise.
+**What it does and wraps.** It renders `children` inside a `div` while `isOpen` is `true`, and nothing otherwise.
+It has no styling yet: how modals and overlays look is still `_TBD_` in [`Docs/styling`](../../styling/README.md).
 
 **How to use it.**
 
@@ -128,10 +127,9 @@ app's menu in it.
 
 ## `AppBarWrapper`
 
-`@/components/_app/app-bar/app-bar-wrapper.component`
+`@/components/_app/app-bar-wrapper/app-bar-wrapper.component`
 
-**What it does and wraps.** It wraps the app bar's content in a `div.inf-app-bar` with a shadow, placed at the top
-(`TOP`) or bottom (`BOTTOM`).
+**What it does and wraps.** It wraps the app bar's content in a `div` with a shadow. With `TOP` it adds `top-0`.
 
 **How to use it.**
 
@@ -148,34 +146,44 @@ app's menu in it.
 </AppBarWrapper>
 ```
 
-**When to use it.** Only to build the app bar. `AppBar` (`src/components/appbar`) already uses it, so views never
+**When to use it.** Only to build the app bar. `AppBar` (`src/components/app-bar`) already uses it, so views never
 render it directly. They set the title through `Page`.
 
 **Known gaps.**
 
 - `showBackButton` and `data` are ignored.
-- `BOTTOM` adds the class `bottom`, which isn't a Tailwind utility (Tailwind's are `bottom-0`, `bottom-4`, …), so
-  it has no effect.
+- `BOTTOM` adds no class yet, so the bar doesn't move to the bottom. `top-0` has no effect either, because the
+  wrapper isn't positioned (`sticky`, `fixed`).
 
 ## `PageUnderConstruction`
 
-`@/components/_app/utils/page-under-construction.component`
+`@/components/_app/page-under-construction/page-under-construction.component`
 
 **What it does and wraps.** It renders a centred "Page Under Construction" card. It has no props and doesn't touch
 the store.
 
 **How to use it.**
 
+Use it as a route's element. Wrap it in a layout to keep the side menu and app bar. The sample
+`/under-construction` route in `src/features/home/routes/home.route.tsx` does this:
+
 ```tsx
-export const reportsRoutes: RouteObject[] = [{ path: '/reports', element: <PageUnderConstruction /> }];
+{
+  path: '/under-construction',
+  element: (
+    <DefaultLayout>
+      <PageUnderConstruction />
+    </DefaultLayout>
+  ),
+},
 ```
+
+No `Page` wraps it, so the app bar keeps the last title that was set.
 
 **When to use it.** As the element of a route whose view isn't built yet, so the link works in the meantime.
 
 ## Other known gaps
 
-- The `inf-page`, `inf-modal` and `inf-app-bar` classes used by `Page`, `Modal` and `AppBarWrapper` aren't defined
-  in any stylesheet yet, so they have no effect.
 - Only `Page` has a spec. The other `_app` components have none yet.
 
 ## Adding an `_app` component

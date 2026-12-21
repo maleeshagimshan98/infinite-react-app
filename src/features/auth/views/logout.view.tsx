@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast, ToastContainer } from 'react-toastify';
+import { Page } from '@/components/_app/page/page.component';
 
 const LogoutView: React.FC = () => {
   const navigate = useNavigate();
@@ -47,10 +48,10 @@ const LogoutView: React.FC = () => {
   }, [navigate]);
 
   return (
-    <div>
+    <Page>
       <ToastContainer />
       logout is loading
-    </div>
+    </Page>
   );
 };
 

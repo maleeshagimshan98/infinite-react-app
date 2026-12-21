@@ -4,7 +4,7 @@
 
 import type React from 'react';
 import { SideMenu } from '@/components/side-menu/side-menu.component';
-import { AppBar } from '@/components/appbar/app-bar.component';
+import { AppBar } from '@/components/app-bar/app-bar.component';
 
 type DefaultLayoutProps = {
   children: React.ReactNode;

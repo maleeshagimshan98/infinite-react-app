@@ -85,7 +85,7 @@ A handler prop is checked with `vi.fn()`. This spec tests the real `ConfirmDelet
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { ConfirmDeleteModal } from '@/components/confirm-msg/confirm-delete-modal.component';
+import { ConfirmDeleteModal } from '@/components/confirm-delete-modal/confirm-delete-modal.component';
 
 describe('ConfirmDeleteModal', () => {
   it('calls onConfirm when Yes is clicked', async () => {
@@ -331,7 +331,7 @@ parent's kind, and only displays: props in, `onCancel` out.
  */
 
 import type React from 'react';
-import { StatusLabel } from '@/components/labels/status-label.component';
+import { StatusLabel } from '@/components/status-label/status-label.component';
 import type { IOrder } from '@/features/orders/types/order.model';
 
 type OrderTableRowProps = {

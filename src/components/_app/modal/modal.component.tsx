@@ -17,7 +17,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, children }: ModalProps) => {
   if (!isOpen) {
     return null;
   }
-  return <div className="inf-modal">{children}</div>;
+  return <div>{children}</div>;
 };
 
 export { Modal };
