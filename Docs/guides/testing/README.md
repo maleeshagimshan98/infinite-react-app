@@ -52,6 +52,11 @@ import { describe, expect, it, vi } from 'vitest';
 …), unmounts rendered components after each test, and starts the MSW server. Vitest also restores mocks
 (`restoreMocks`) and `vi.stubEnv` values (`unstubEnvs`) after each test.
 
+jsdom has no `window.matchMedia`, which `useMediaQuery` needs, so `setup.ts` stubs it before each test with every
+media query reporting `false`: a small screen. For a large one, call `stubMatchMedia(true)` from `@/test/match-media`
+at the start of the test. `setup.ts` removes the stub after each test. See
+[`side-drawer.component.spec.tsx`](../../../src/components/_app/side-drawer/side-drawer.component.spec.tsx).
+
 ### Store slices
 
 Test the reducer as a plain function: state in, action in, state out. See

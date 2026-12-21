@@ -86,10 +86,10 @@ AppProvider                     <Provider store={store}>: the store is available
 
 Two flows in the app today:
 
-| Flow          | Writer                                                                      | Store field                 | Readers                                                   |
-| ------------- | --------------------------------------------------------------------------- | --------------------------- | --------------------------------------------------------- |
-| App bar title | `Page` dispatches `setAppBarTitle(appBarTitle)`                             | `appData.appBar.title`      | `AppBar` shows it                                         |
-| Side drawer   | `AppBar`'s toggle dispatches `setSideDrawerOpen()` / `setSideDrawerClose()` | `appData.sideDrawer.isOpen` | `SideMenu` and `SideDrawer` render only while it's `true` |
+| Flow          | Writer                                                                      | Store field                 | Readers                                                                                               |
+| ------------- | --------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| App bar title | `Page` dispatches `setAppBarTitle(appBarTitle)`                             | `appData.appBar.title`      | `AppBar` shows it                                                                                     |
+| Side drawer   | `AppBar`'s toggle dispatches `setSideDrawerOpen()` / `setSideDrawerClose()` | `appData.sideDrawer.isOpen` | `SideDrawer` opens and closes its panel with it; `DefaultLayout` blocks the page while it overlays it |
 
 A feature context works the same way inside its subtree: the provider owns the state, and components below it read
 and change it through the provider hook.

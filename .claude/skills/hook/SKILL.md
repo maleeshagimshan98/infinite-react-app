@@ -22,6 +22,7 @@ Work through the steps in order. Write no code until step 3 is settled.
 | `useLocalStorage` | `@uidotdev/usehooks`     | Keep a value in `localStorage` that survives a reload, in sync across components and tabs. |
 | `useBattery`      | `@uidotdev/usehooks`     | Read the battery status, for UI that depends on it.                                        |
 | `useClickAway`    | `@uidotdev/usehooks`     | Run a callback when the user clicks outside an element (close a dropdown or popover).      |
+| `useMediaQuery`   | `@uidotdev/usehooks`     | Know whether a CSS media query matches; re-renders when it changes.                        |
 
 - `useAppSelector`: select one value per call (`(state) => state.appData.appBar.title`). The component re-renders
   when that value changes, compared with `===`, so a selector that builds a new object or array re-renders it on
@@ -34,6 +35,10 @@ Work through the steps in order. Write no code until step 3 is settled.
   reading `level` or `charging`, and handle browsers without the API.
 - `useClickAway<T extends Element>(cb)`: returns a ref; attach it to the element. A modal doesn't keep its open
   state in `useState`, so a modal's callback dispatches the close action instead.
+- `useMediaQuery(query)`: returns whether `query` matches; client-only. Use it only when behaviour changes with the
+  screen size (for styles use Tailwind's `lg:` prefixes). For a Tailwind breakpoint use its value (`lg` is 64rem) and
+  share the query in one constant (`sideDrawerPushQuery`). jsdom has no `matchMedia`: `setup.ts` stubs a small screen,
+  and a spec calls `stubMatchMedia(true)` from `@/test/match-media` for a large one.
 
 **Then look for more:**
 

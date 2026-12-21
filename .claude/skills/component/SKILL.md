@@ -218,6 +218,7 @@ imports the test API from `vitest` explicitly (`import { describe, expect, it, v
 | The store or the router     | `renderWithProviders` from `@/test/test-utils`. It returns `store` and `user`. Seed it with `preloadedState`, built from the slice (`appDataReducer(undefined, setSideDrawerOpen())`), and check `store.getState()` after the interaction. |
 | A context                   | Render it inside the real provider. Never mock the provider hook.                                                                                                                                                                          |
 | HTTP                        | MSW: `server.use(http.get('/api/…', () => HttpResponse.json(…)))`, with `server` from `@/test/msw/server`. Never mock axios. A request no handler covers fails the test.                                                                   |
+| A media query               | `setup.ts` stubs `window.matchMedia` (jsdom has none) so every query reports `false`, a small screen. For a large one, call `stubMatchMedia(true)` from `@/test/match-media` at the start of the test.                                     |
 
 - A feature slice must be registered in `src/store/store.ts` before `preloadedState` can seed it.
 - Find elements the way a user would: `getByRole` with a `name` first, then `getByLabelText`, then `getByText`;

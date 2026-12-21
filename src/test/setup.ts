@@ -3,17 +3,24 @@
  */
 
 import '@testing-library/jest-dom/vitest';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { stubMatchMedia } from '@/test/match-media';
 import { server } from '@/test/msw/server';
 
 // Fail any request that no handler covers. (MSW 3 renamed `onUnhandledRequest` to `onUnhandledFrame`.)
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 
+// jsdom has no matchMedia: every test starts on a small screen. A spec calls stubMatchMedia(true) for a large one.
+beforeEach(() => {
+  stubMatchMedia(false);
+});
+
 afterEach(() => {
   // Testing Library only unmounts automatically when Vitest globals are on. They are off here.
   cleanup();
   server.resetHandlers();
+  vi.unstubAllGlobals();
 });
 
 afterAll(() => server.close());

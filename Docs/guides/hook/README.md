@@ -25,6 +25,7 @@ Import library hooks straight from the package. Don't wrap them or re-export the
 | [`useLocalStorage`](#uselocalstorage) | `@uidotdev/usehooks`          | Keep a value in `localStorage`, in sync across the app. |
 | [`useBattery`](#usebattery)           | `@uidotdev/usehooks`          | Read the device's battery status.                       |
 | [`useClickAway`](#useclickaway)       | `@uidotdev/usehooks`          | Run a callback when the user clicks outside an element. |
+| [`useMediaQuery`](#usemediaquery)     | `@uidotdev/usehooks`          | Know whether a CSS media query matches right now.       |
 
 ### `useAppSelector`
 
@@ -149,6 +150,29 @@ return <div ref={ref}>{isOpen && <ul>…</ul>}</div>;
 **When to use it.** To close a dropdown, popover or menu when the user clicks elsewhere. A modal keeps its open state
 in the store, not in `useState` (see [Modals](../component/README.md#modals)), so its callback dispatches the
 close action instead.
+
+### `useMediaQuery`
+
+```ts
+useMediaQuery(query: string): boolean
+```
+
+**What it is.** Whether `query` matches, through `window.matchMedia`. The component re-renders when the answer
+changes, such as when the window is resized across a breakpoint. It's client-only: it throws during server rendering.
+
+**How to use it.** Pass a media query. To match a Tailwind breakpoint, use its value (Tailwind 4's `lg` is 64rem), and
+keep the query in one constant when more than one component needs it:
+
+```tsx
+import { useMediaQuery } from '@uidotdev/usehooks';
+import { sideDrawerPushQuery } from '@/components/_app/side-drawer/side-drawer.utils';
+
+const isPushing = useMediaQuery(sideDrawerPushQuery); // '(min-width: 64rem)'
+```
+
+**When to use it.** Only when behaviour, not looks, changes with the screen size, such as whether Escape closes the
+side drawer. For styles, use Tailwind's responsive prefixes (`lg:sticky`) instead. Specs: jsdom has no
+`matchMedia`, so see [Testing](../testing/README.md) for the stub.
 
 ## Provider hooks
 

@@ -12,7 +12,7 @@ import { renderWithProviders } from '@/test/test-utils';
 const openDrawerState = (): IAppDataState => appDataReducer(undefined, setSideDrawerOpen());
 
 describe('SideMenu', () => {
-  it('renders nothing while the side drawer is closed', () => {
+  it('hides the menu while the side drawer is closed', () => {
     renderWithProviders(<SideMenu />);
 
     expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
@@ -40,6 +40,15 @@ describe('SideMenu', () => {
 
     expect(screen.getByRole('link', { name: 'Logout' })).toHaveAttribute('href', '/auth/logout');
     expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
+  });
+
+  it('closes the side drawer when the close button is clicked', async () => {
+    const { store, user } = renderWithProviders(<SideMenu />, { preloadedState: { appData: openDrawerState() } });
+
+    await user.click(screen.getByRole('button', { name: 'Close side menu' }));
+
+    expect(store.getState().appData.sideDrawer.isOpen).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Close side menu' })).not.toBeInTheDocument();
   });
 
   it('closes the side drawer when a menu item is clicked', async () => {

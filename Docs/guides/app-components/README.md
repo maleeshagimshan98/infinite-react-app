@@ -17,7 +17,7 @@ drawer, modals, overlays and API calls. They read and change that state through 
 | ------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------- |
 | [`Page`](#page)                                   | `page/page.component.tsx`                                       | Wraps the content of every main view and sets the app bar title.  | Writes `appData.appBar.title`     |
 | [`Modal`](#modal)                                 | `modal/modal.component.tsx`                                     | Renders its children as a modal while `isOpen` is `true`.         | None yet                          |
-| [`SideDrawer`](#sidedrawer)                       | `side-drawer/side-drawer.component.tsx`                         | Renders its children only while the side drawer is open.          | Reads `appData.sideDrawer.isOpen` |
+| [`SideDrawer`](#sidedrawer)                       | `side-drawer/side-drawer.component.tsx`                         | Animates its children open and closed with the side drawer.       | Reads `appData.sideDrawer.isOpen` |
 | [`AppBarWrapper`](#appbarwrapper)                 | `app-bar-wrapper/app-bar-wrapper.component.tsx`                 | Positions the app bar at the top or bottom and wraps its content. | None                              |
 | [`PageUnderConstruction`](#pageunderconstruction) | `page-under-construction/page-under-construction.component.tsx` | A placeholder page for routes that aren't built yet.              | None                              |
 
@@ -104,8 +104,18 @@ opening component's `useState`. See [Modals](../component/README.md#modals) and 
 
 `@/components/_app/side-drawer/side-drawer.component`
 
-**What it does and wraps.** It reads `appData.sideDrawer.isOpen` and renders `children` in the drawer panel only
-while it's `true`.
+**What it does and wraps.** It reads `appData.sideDrawer.isOpen` and renders `children` in the drawer panel. How the
+panel opens depends on the screen width (Tailwind's `lg`, 64rem, kept in `sideDrawerPushQuery` in
+`side-drawer.utils.ts`):
+
+| Screen     | Mode    | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lg` up    | Push    | The panel sits in the page flow (`sticky`, full viewport height) and the page column shrinks beside it. Escape doesn't close it, and focus and page scroll are left alone.                                                                                                                                                                                                                                                                                                                                           |
+| Below `lg` | Overlay | The panel is `fixed` over the page, with a `bg-black/50` backdrop. Clicking the backdrop or pressing Escape closes it. `DefaultLayout` makes the page column `inert` and `aria-hidden` while the overlay is open. Opening it moves focus to the drawer's first focusable element (the panel itself when there is none); closing it gives focus back to what had it before. The page doesn't scroll while it's open: `body` gets `overflow: hidden`, and padding in place of the scrollbar so the page doesn't shift. |
+
+The panel stays mounted while it's closed, so its width can transition: it is `w-75` open and `w-0` closed, and closed
+it is `inert` and `aria-hidden`, so its content can't be focused, clicked or read by assistive tech. Don't wrap it in
+`isOpen && …`: unmounting it skips the transition.
 
 **How to use it.**
 
@@ -129,7 +139,8 @@ app's menu in it.
 
 `@/components/_app/app-bar-wrapper/app-bar-wrapper.component`
 
-**What it does and wraps.** It wraps the app bar's content in a `div` with a shadow. With `TOP` it adds `top-0`.
+**What it does and wraps.** It wraps the app bar's content in a `sticky` `div` (`z-30`) with a shadow, stuck to the
+top of the viewport (`top-0`) for `TOP` or its bottom (`bottom-0`) for `BOTTOM`.
 
 **How to use it.**
 
@@ -146,14 +157,18 @@ app's menu in it.
 </AppBarWrapper>
 ```
 
+`sticky` keeps it in the page flow, so it takes its own space and is only as wide as the column it's in.
+`DefaultLayout` renders `AppBar` in the page column, above `main` for `TOP` and below it for `BOTTOM`, so the bar
+narrows with the page when the side drawer pushes it aside and the tab order matches where it shows. `sticky bottom-0`
+only works when the bar comes after the content, which is why `DefaultLayout` moves it rather than the wrapper.
+
 **When to use it.** Only to build the app bar. `AppBar` (`src/components/app-bar`) already uses it, so views never
-render it directly. They set the title through `Page`.
+render it directly. They set the title through `Page`. `AppBar` passes `appData.appBar.position` as `position`, so
+`setAppBarPosition` moves the bar.
 
 **Known gaps.**
 
 - `showBackButton` and `data` are ignored.
-- `BOTTOM` adds no class yet, so the bar doesn't move to the bottom. `top-0` has no effect either, because the
-  wrapper isn't positioned (`sticky`, `fixed`).
 
 ## `PageUnderConstruction`
 

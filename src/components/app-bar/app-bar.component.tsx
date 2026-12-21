@@ -7,10 +7,11 @@ import { AppBarWrapper } from '@/components/_app/app-bar-wrapper/app-bar-wrapper
 import { FaAngleDoubleLeft, FaAngleDoubleRight } from 'react-icons/fa';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import type { IAuthUser } from '@/store/app/app-data.slice';
+import type { IAppBarState, IAuthUser } from '@/store/app/app-data.slice';
 import { setSideDrawerClose, setSideDrawerOpen } from '@/store/app/app-data.slice';
 
 const AppBar: React.FC = () => {
+  const position: IAppBarState['position'] = useAppSelector((state) => state.appData.appBar.position);
   const title: string | undefined = useAppSelector((state) => state.appData.appBar.title);
   const user: IAuthUser | undefined = useAppSelector((state) => state.appData.user);
   const sideDrawerOpenStatus: boolean = useAppSelector((state) => state.appData.sideDrawer.isOpen);
@@ -20,9 +21,9 @@ const AppBar: React.FC = () => {
   };
 
   return (
-    <AppBarWrapper position="TOP" showBackButton={true}>
+    <AppBarWrapper position={position} showBackButton={true}>
       <nav className="flex items-center justify-between bg-blue-600 px-4 py-3 text-white shadow">
-        <button onClick={toggleSideDrawer} className="text-white-400 hover:text-white-800 top-4 mr-8">
+        <button onClick={toggleSideDrawer} className="top-4 mr-8">
           {sideDrawerOpenStatus ? <FaAngleDoubleLeft /> : <FaAngleDoubleRight />}
         </button>
         {title && <h1 className="text-lg font-semibold">{title}</h1>}
