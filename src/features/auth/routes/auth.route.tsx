@@ -2,32 +2,45 @@
  * Copyright - 2026 - Maleesha Gimshan (github.com/maleeshagimshan98)
  */
 
-import type { RouteObject } from 'react-router-dom';
+import { Navigate, type RouteObject } from 'react-router-dom';
 import { LoginView, LogoutView, SignupView, ForgotPWView, VerifyCodeView, ResetPWView } from '@/features/auth/views';
+import { RouteError } from '@/components/route-error/route-error.component';
 
+/** Children of the `/auth` route, so they render inside `AuthLayout`. Paths are relative to `/auth`. */
 export const authRoutes: RouteObject[] = [
   {
-    path: '/auth/login',
-    element: <LoginView />,
+    // /auth on its own opens the login page.
+    index: true,
+    element: <Navigate to="login" replace />,
   },
   {
-    path: '/auth/logout',
-    element: <LogoutView />,
+    path: 'login',
+    Component: LoginView,
+    ErrorBoundary: RouteError,
   },
   {
-    path: '/auth/signup',
-    element: <SignupView />,
+    path: 'logout',
+    Component: LogoutView,
+    ErrorBoundary: RouteError,
   },
   {
-    path: '/auth/forgotPw',
-    element: <ForgotPWView />,
+    path: 'signup',
+    Component: SignupView,
+    ErrorBoundary: RouteError,
   },
   {
-    path: '/auth/verifyCode',
-    element: <VerifyCodeView />,
+    path: 'forgotPw',
+    Component: ForgotPWView,
+    ErrorBoundary: RouteError,
   },
   {
-    path: '/auth/resetPw',
-    element: <ResetPWView />,
+    path: 'verifyCode',
+    Component: VerifyCodeView,
+    ErrorBoundary: RouteError,
+  },
+  {
+    path: 'resetPw',
+    Component: ResetPWView,
+    ErrorBoundary: RouteError,
   },
 ];

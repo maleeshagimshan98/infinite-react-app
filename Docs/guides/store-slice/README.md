@@ -85,22 +85,33 @@ result:
 - **Name it** like any action, verb first (`fetchOrders`, `cancelOrder`), with the type prefix
   `{sliceName}/{actionName}` (`'orders/fetchOrders'`).
 - **Its payload creator** calls the feature's service and returns the data. It doesn't read or write the store itself.
+- **It catches failures and returns `rejectWithValue(message)`**, the message to show the user, worked out from the
+  error (an `HttpError`'s `status`, see `@/app/errors/http.error`). Declare the type with the thunk's generics:
+  `createAsyncThunk<Returned, Arg, { rejectValue: string }>`.
 - **It generates three lifecycle actions:** `pending`, `fulfilled` (the data is `action.payload`) and `rejected`
-  (the error is `action.error`). Handle them in `extraReducers` with `builder.addCase`. `reducers` holds only the
-  slice's own actions.
+  (the `rejectWithValue` message is `action.payload`; an error the thunk didn't catch is `action.error`). Handle them
+  in `extraReducers` with `builder.addCase`. `reducers` holds only the slice's own actions.
 - **Record each request's progress** next to its data: a `status` (`'idle' | 'loading' | 'succeeded' | 'failed'`)
   and an `error` message. They're part of the state shape, so the user approves them like any other field.
 
 ```ts
-export const fetchOrders = createAsyncThunk('orders/fetchOrders', async (): Promise<IOrder[]> => {
-  return orderService.fetchOrders();
-});
+export const fetchOrders = createAsyncThunk<IOrder[], void, { rejectValue: string }>(
+  'orders/fetchOrders',
+  async (_arg, { rejectWithValue }) => {
+    try {
+      return await orderService.fetchOrders();
+    } catch (error) {
+      return rejectWithValue(getOrdersErrorMessage(error));
+    }
+  },
+);
 
 // in createSlice({ … }):
 extraReducers: (builder) => {
   builder
     .addCase(fetchOrders.pending, (state) => {
       state.orderList.status = 'loading';
+      state.orderList.error = undefined;
     })
     .addCase(fetchOrders.fulfilled, (state, action) => {
       state.orderList.status = 'succeeded';
@@ -108,17 +119,30 @@ extraReducers: (builder) => {
     })
     .addCase(fetchOrders.rejected, (state, action) => {
       state.orderList.status = 'failed';
-      state.orderList.error = action.error.message;
+      state.orderList.error = action.payload ?? action.error.message;
     });
 },
 ```
 
-- To keep the server's error details (validation messages), return `rejectWithValue(details)` from the payload
-  creator. They arrive as `action.payload` in `rejected`.
+- **A component that must act on the outcome** (navigate, show a toast, close a form) calls `unwrap()` on the
+  dispatch. It returns the `fulfilled` payload, or throws the `rejectWithValue` message:
+
+  ```ts
+  try {
+    await dispatch(cancelOrder(orderId)).unwrap();
+    toast.success('Order cancelled');
+  } catch (error) {
+    toast.error(typeof error === 'string' ? error : 'Unexpected error occurred.');
+  }
+  ```
+
+  A component that only shows the data reads `status` and `error` from the store instead.
+
 - To skip a request, for example when the data is already loaded, pass a `condition(arg, { getState })` option.
   When it returns `false`, the thunk dispatches nothing.
 - To test a reducer on its own, build lifecycle actions with the thunk's action creators:
-  `fetchOrders.fulfilled(payload, requestId)`, `fetchOrders.pending(requestId)`.
+  `fetchOrders.fulfilled(payload, requestId)`, `fetchOrders.pending(requestId)`,
+  `fetchOrders.rejected(null, requestId, arg, message)`.
 
 The [Feature guide](../feature/README.md#server-data-services-and-thunks) shows the whole slice, the component that
 dispatches it, and when a one-off request may skip the store.
@@ -163,23 +187,30 @@ localStorage, so a page reload logs the user out.
 
 **State**
 
-| Field          | Type                                 | Initial value |
-| -------------- | ------------------------------------ | ------------- |
-| `currentUser`  | `IAuthUser \| null` (`{ id, name }`) | `null`        |
-| `accessToken`  | `string`                             | `''`          |
-| `refreshToken` | `string`                             | `''`          |
+| Field          | Type                                 | Initial value        |
+| -------------- | ------------------------------------ | -------------------- |
+| `currentUser`  | `IAuthUser \| null` (`{ id, name }`) | `null`               |
+| `accessToken`  | `string`                             | `''`                 |
+| `refreshToken` | `string`                             | `''`                 |
+| `login`        | `ILoginState` (`{ status, error? }`) | `{ status: 'idle' }` |
+
+`ILoginState.status` is a `RequestStatus`: `'idle' | 'loading' | 'succeeded' | 'failed'`.
 
 **Actions** (all named exports of `user.slice.ts`)
 
-| Action            | Payload     | What it changes                                        |
-| ----------------- | ----------- | ------------------------------------------------------ |
-| `setCurrentUser`  | `IAuthUser` | Sets `currentUser`. `LoginView` dispatches it.         |
-| `setAccessToken`  | `string`    | Sets `accessToken`. `LoginView` dispatches it.         |
-| `setRefreshToken` | `string`    | Sets `refreshToken`.                                   |
-| `logOutUser`      | —           | Back to the initial state. `LogoutView` dispatches it. |
+| Action            | Payload                       | What it changes                                                                                                                                                                                                                                                          |
+| ----------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `loginUser`       | `{ email, password }` (thunk) | Calls `userService.login`. `pending`: `login` is `loading`. `fulfilled`: `currentUser` is `{ id, name: '' }` (the reply has no name) and `accessToken` is the token. `rejected`: `login` is `failed` with the message from `rejectWithValue`. `LoginForm` dispatches it. |
+| `setCurrentUser`  | `IAuthUser`                   | Sets `currentUser`.                                                                                                                                                                                                                                                      |
+| `setAccessToken`  | `string`                      | Sets `accessToken`.                                                                                                                                                                                                                                                      |
+| `setRefreshToken` | `string`                      | Sets `refreshToken`.                                                                                                                                                                                                                                                     |
+| `logOutUser`      | —                             | Back to the initial state. `LogoutView` and the 401 handler in `main.tsx` dispatch it.                                                                                                                                                                                   |
 
-`AppBar`, `Navbar` and `SideMenu` read `currentUser`. Refreshing the access token is planned (`Docs/TODO.yml`), not
-built.
+`loginUser` rejects with "Invalid credentials" on a 401, "Something went wrong. Please try again." on any other
+`HttpError`, and "Unexpected error occurred." otherwise.
+
+`AppBar`, `Navbar` and `SideMenu` read `currentUser`; `httpClient` sends `accessToken` (see `src/main.tsx`).
+Refreshing the access token is planned (`Docs/TODO.yml`), not built.
 
 ### Modal manager (planned)
 

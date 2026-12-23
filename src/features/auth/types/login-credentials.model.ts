@@ -8,3 +8,6 @@ export interface ILoginCredentials {
   password: string;
   remember_me: boolean;
 }
+
+/** What the login form sends: the email and the password only. */
+export type LoginFormCredentials = Pick<ILoginCredentials, 'email' | 'password'>;

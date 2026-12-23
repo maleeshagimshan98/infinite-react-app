@@ -52,7 +52,7 @@ The examples below leave out the copyright header. Every real file starts with i
 | App-wide reusable | `src/components/{component-name}/`                | Props, other reusable components, app-wide provider hooks. No state, effects, store, router or API.                | `Button`, `StatusLabel`, `GenericTable` |
 | Shared            | `src/components/{component-name}/`                | State, effects, the app-wide store, the router, API calls, `_app` and reusable components. Nothing from a feature. | `AppBar`, `SideMenu`, `SearchBar`       |
 | `_app`            | `src/components/_app/{name}/`, always             | See the [App components guide](../app-components/README.md).                                                       | `Page`, `Modal`, `SideDrawer`           |
-| Feature           | `features/{feature}/components/{component-name}/` | All of the above, plus its own feature's store, context, hooks, types and API.                                     | None yet                                |
+| Feature           | `features/{feature}/components/{component-name}/` | All of the above, plus its own feature's store, context, hooks, types and API.                                     | `LoginForm`                             |
 | Child             | Its parent's folder                               | What its parent's kind may use.                                                                                    | `SideMenuItem`                          |
 | View (page)       | `features/{feature}/views/`                       | See [Views and the `Page` wrapper](../feature/README.md#views-and-the-page-wrapper).                               | `HomeView`, `LoginView`                 |
 
@@ -90,11 +90,14 @@ folder before writing a new one.
 | App-wide reusable           | `AutoCompleteItem`      | `auto-complete/auto-complete-item.component.tsx`          |
 | Shared                      | `AppBar`                | `app-bar/app-bar.component.tsx`                           |
 | Shared                      | `Navbar`                | `navbar/navbar.component.tsx` (not imported anywhere)     |
+| Shared                      | `RouteError`            | `route-error/route-error.component.tsx`                   |
 | Shared                      | `SearchBar`             | `search-bar/search-bar.component.tsx`                     |
 | Shared                      | `SideMenu`              | `side-menu/side-menu.component.tsx`                       |
 | Shared, child of `SideMenu` | `SideMenuItem`          | `side-menu/side-menu-item.component.tsx`                  |
 
-No feature has components yet. Some of the files above don't follow this guide yet (handler prop names, where
+`RouteError` is the `ErrorBoundary` of every view route: it shows the error with a link home (see
+[Routes](../feature/README.md#routes) in the Feature guide). The first feature component is `LoginForm`
+(`features/auth/components/login-form/`). Some of the files above don't follow this guide yet (handler prop names, where
 types are declared). They're listed in [`Docs/BACKLOG.yml`](../../BACKLOG.yml). Don't copy them.
 
 When you add a component to `src/components` (outside `_app`), add its row here: its kind, name and file.

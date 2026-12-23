@@ -5,7 +5,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { configureHttpClient } from '@/app/http/http-client';
 import { LogoutView } from '@/features/auth/views/logout.view';
+import { setupStore } from '@/store/store';
 import userReducer, { setAccessToken, setCurrentUser, type IUserState } from '@/store/user/user.slice';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/test-utils';
@@ -27,7 +29,11 @@ describe('LogoutView', () => {
       setAccessToken('abc'),
     );
 
-    const { store } = renderWithProviders(<LogoutView />, { preloadedState: { user: loggedInUser } });
+    const store = setupStore({ user: loggedInUser });
+    // As src/main.tsx does: the HTTP client sends the store's access token.
+    configureHttpClient({ getAccessToken: () => store.getState().user.accessToken });
+
+    renderWithProviders(<LogoutView />, { store });
 
     expect(await screen.findByText('Logout sucessfull')).toBeInTheDocument();
     expect(store.getState().user).toEqual(getInitialUserState());

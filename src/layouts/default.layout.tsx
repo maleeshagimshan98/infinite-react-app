@@ -4,17 +4,15 @@
 
 import type React from 'react';
 import { useMediaQuery } from '@uidotdev/usehooks';
+import { Outlet } from 'react-router-dom';
 import { SideMenu } from '@/components/side-menu/side-menu.component';
 import { AppBar } from '@/components/app-bar/app-bar.component';
 import { sideDrawerPushQuery } from '@/components/_app/side-drawer/side-drawer.utils';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import type { IAppBarState } from '@/store/app/app-data.slice';
 
-type DefaultLayoutProps = {
-  children: React.ReactNode;
-};
-
-const DefaultLayout: React.FC<DefaultLayoutProps> = ({ children }) => {
+/** The layout of the signed-in app: side menu, app bar, and the matching child route in `main`. */
+const DefaultLayout: React.FC = () => {
   const appBarPosition: IAppBarState['position'] = useAppSelector((state) => state.appData.appBar.position);
   const isSideDrawerOpen = useAppSelector((state) => state.appData.sideDrawer.isOpen);
   const isSideDrawerPushing = useMediaQuery(sideDrawerPushQuery);
@@ -28,7 +26,9 @@ const DefaultLayout: React.FC<DefaultLayoutProps> = ({ children }) => {
       <SideMenu />
       <div inert={isPageBlocked} aria-hidden={isPageBlocked} className="flex min-w-0 flex-1 flex-col">
         {appBarPosition === 'TOP' && <AppBar />}
-        <main className="flex-1 p-6">{children}</main>
+        <main className="flex-1 p-6">
+          <Outlet />
+        </main>
         {appBarPosition === 'BOTTOM' && <AppBar />}
       </div>
     </div>

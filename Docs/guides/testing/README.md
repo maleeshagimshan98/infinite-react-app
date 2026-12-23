@@ -95,6 +95,27 @@ expect(store.getState().appData.sideDrawer.isOpen).toBe(false);
 Build preloaded state from the slice itself (`appDataReducer(undefined, someAction())`) rather than writing whole
 state objects by hand, so specs keep working when the state grows.
 
+### Layouts, route error boundaries and the route tree
+
+`renderWithProviders` wraps the component in a `MemoryRouter`, which can't render route objects. For what needs a
+data router (a layout that renders an `<Outlet />`, a route's `ErrorBoundary`, a component that reads
+`location.state`, or the app's own `routes`), use `renderRoutesWithProviders(routes, options)` from
+`@/test/test-utils`. It renders the routes with `createMemoryRouter` inside a fresh store, and returns `store`,
+`user` and `router` (read `router.state.location` after a navigation). See
+[`routes.spec.tsx`](../../../src/routes/routes.spec.tsx) and
+[`default.layout.spec.tsx`](../../../src/layouts/default.layout.spec.tsx).
+
+```tsx
+const { router } = renderRoutesWithProviders(
+  [{ path: '/', Component: DefaultLayout, children: [{ index: true, element: 'Orders' }] }],
+  { initialEntries: ['/'], preloadedState: { appData } }, // both optional
+);
+```
+
+A route whose view throws on purpose (to test an `ErrorBoundary`) makes React and React Router log the error. Silence
+that in the spec with `vi.spyOn(console, 'error').mockImplementation(() => undefined)`. `restoreMocks` undoes it
+after the test. See [`route-error.component.spec.tsx`](../../../src/components/route-error/route-error.component.spec.tsx).
+
 ### Queries and interactions
 
 - Find elements the way a user would. Prefer `getByRole` (with `name`), then `getByLabelText`, `getByText`. Use
@@ -119,6 +140,10 @@ import { server } from '@/test/msw/server';
 server.use(http.get('/api/users/1', () => HttpResponse.json({ id: '1', name: 'Ada' })));
 ```
 
+- `httpClient` reads `VITE_API_URL` on each request: stub it to a relative path (`vi.stubEnv('VITE_API_URL', '/api')`)
+  and answer `/api/…` in the handler. It sends no token unless the spec configures one, as `src/main.tsx` does:
+  `configureHttpClient({ getAccessToken: () => store.getState().user.accessToken })`. `setup.ts` resets that
+  configuration after each test.
 - Put handlers that most specs need in `src/test/msw/handlers.ts`.
 - A request that **no handler covers fails the test** (`onUnhandledFrame: 'error'`), so a spec never reaches a real
   server.

@@ -5,6 +5,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { configureHttpClient } from '@/app/http/http-client';
 import { stubMatchMedia } from '@/test/match-media';
 import { server } from '@/test/msw/server';
 
@@ -21,6 +22,8 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   vi.unstubAllGlobals();
+  // A spec that gives the HTTP client a token or a 401 handler doesn't pass them on to the next test.
+  configureHttpClient();
 });
 
 afterAll(() => server.close());

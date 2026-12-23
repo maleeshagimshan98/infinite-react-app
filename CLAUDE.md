@@ -22,17 +22,19 @@ The pre-commit hook runs Prettier only. Run lint, type-check and `npm test` your
 ```text
 App (src/main.tsx)
 └─ AppProvider: wraps every global provider (src/providers/app)
-   └─ Router (src/routes/routes.tsx)
-      └─ Routes: merged from features/{feature}/routes
-         └─ Layout (src/layouts)
-            ├─ SideMenu
-            └─ ViewComponent: features/{feature}/views, wrapped in Page
+   └─ RouterProvider: a data router (src/routes/routes.tsx)
+      └─ Root route: ErrorBoundary AppErrorView; unknown URLs → NotFoundView (features/app)
+         └─ Layout route (src/layouts): DefaultLayout at /, AuthLayout at /auth
+            ├─ SideMenu, AppBar (DefaultLayout only)
+            └─ <Outlet /> → view route from features/{feature}/routes: the view, wrapped in Page;
+                            ErrorBoundary RouteError
 ```
 
 Code for a feature lives in `src/features/{feature}/` (api, hooks, context, store, types, utils, components,
 views, routes). App-wide code lives in `src/components` (`_app/` for components that change app-level state; they
 always live there, never in a feature),
-`src/store`, `src/providers`, `src/hooks`, `src/layouts` and `src/lib`. Details: [Architecture](Docs/guides/architecture/README.md).
+`src/store`, `src/providers`, `src/hooks`, `src/layouts`, `src/lib` and `src/app` (error classes, the HTTP client).
+Details: [Architecture](Docs/guides/architecture/README.md).
 
 ## Must-follow rules
 
@@ -49,14 +51,17 @@ always live there, never in a feature),
 - Features: a view composes sections (a `<section>` or `<div>` grouping, not a component kind) and may read the
   store; feature components read and change state; `src/components` never read or change feature state. Data the
   store keeps comes from the server through `createAsyncThunk` in the feature's slice; only a one-off request whose
-  result one component needs may call the service directly. See [Feature](Docs/guides/feature/README.md).
+  result one component needs may call the service directly. Services call the API through `httpClient`
+  (`@/app/http/http-client`). A thunk catches failures and returns `rejectWithValue(message)`; its slice stores the
+  request's `status` and `error`; a component that needs the outcome calls `unwrap()` on the dispatch and acts on
+  it. See [Feature](Docs/guides/feature/README.md).
 - Names: views `{ViewName}View`, layouts `{Name}Layout`, providers `{Name}Provider`, handler props `on{Event}`,
   handler functions `handle{Event}`. Store actions are camelCase, verb first (`setAppBarTitle`, `openModal`).
   Context values are `type {Name}ContextValue`.
 - Folders are kebab-case. Files are kebab-case with a suffix: `.component.tsx`, `.view.tsx`, `.layout.tsx`,
   `.slice.ts`, `.route.tsx`, `.service.ts`, `.context.ts`, `.provider.tsx`, `.model.ts` (feature types), `.types.ts`
-  (shared types), `.utils.ts`. The exception is hooks, which are `use{HookName}.ts`
-  (provider hooks too).
+  (shared types), `.utils.ts`, `.error.ts` (error classes). The exception is hooks, which are `use{HookName}.ts`
+  (provider hooks too). A file in `src/app/` that no suffix fits is plain kebab-case (`http-client.ts`).
 - Specs sit next to the file they test: `button.component.tsx` → `button.component.spec.tsx`. Shared test helpers
   live in `src/test/`. See [Testing](Docs/guides/testing/README.md).
 - Every file starts with the copyright header block (see [General guidelines](Docs/guides/general-guidelines/README.md)).

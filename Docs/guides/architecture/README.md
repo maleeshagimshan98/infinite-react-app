@@ -2,21 +2,20 @@
 
 React 19 · React Router 7 · Redux Toolkit · Tailwind CSS 4 + daisyUI · Vite
 
-## Render tree (target)
+## Render tree
 
 ```text
-App                         src/main.tsx
-└─ AppProvider              src/providers/app: wraps every global provider
-   └─ Router                src/routes/routes.tsx
-      └─ Routes             merged from features/{feature}/routes
-         └─ Layout          src/layouts
-            ├─ SideMenu
-            └─ ViewComponent  features/{feature}/views (wrapped in Page)
+App                           src/main.tsx
+└─ AppProvider                src/providers/app: wraps every global provider
+   └─ RouterProvider          a data router, built in src/routes/routes.tsx
+      └─ Root route           features/app: ErrorBoundary AppErrorView; `*` → NotFoundView (no layout)
+         ├─ /      DefaultLayout   src/layouts: SideMenu, AppBar, <Outlet /> in main
+         │  └─ view routes         features/home/routes, …: the view (wrapped in Page), ErrorBoundary RouteError
+         └─ /auth  AuthLayout      src/layouts: <Outlet /> only
+            └─ view routes         features/auth/routes: the view (wrapped in Page), ErrorBoundary RouteError
 ```
 
-**Current state:** routes render views directly, and each view wraps itself in a layout
-(`<DefaultLayout><Page>…</Page></DefaultLayout>`, see `features/home/views/home.view.tsx`). Making the layout part of
-the route tree instead is **TBD** (see "How a feature renders inside the layout").
+See [How a feature renders inside the layout](#how-a-feature-renders-inside-the-layout).
 
 ## Entry point
 
@@ -30,21 +29,27 @@ the route tree instead is **TBD** (see "How a feature renders inside the layout"
 
 `AppProvider` currently wraps the Redux `<Provider>`. New global providers are added there.
 
+Before rendering, `main.tsx` configures the HTTP client (`configureHttpClient` from `@/app/http/http-client`): it
+sends `state.user.accessToken` with every request, and on a 401 it logs the user out and opens the login page (see
+[How data moves](#how-data-moves)). `main.tsx` is the one module that imports both the store and the router, so the client
+doesn't, which would make an import cycle.
+
 ## Folder map (`src/`)
 
 | Folder                | Contains                                                                                                                                                                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/`                | App-level code that isn't UI: error classes in `errors/` (`InfiniteReactAppError`, the base of every error the app throws, and `HttpError`), and the shared axios instance in `http/http-client.ts` (`httpClient`, which every service calls).    |
 | `assets/`             | `images/`, `videos/`                                                                                                                                                                                                                              |
 | `components/`         | App-wide reusable and shared components used across features, one `{component-name}/` folder each. See the [Component guide](../component/README.md).                                                                                             |
 | `components/_app/`    | Components that wrap app-level state changes: current user, access/refresh tokens, side drawer, modals, overlays, API calls. `_app` components always live here, never in a feature. See the [App components guide](../app-components/README.md). |
 | `store/`              | App-wide Redux store (`store.ts`) and slices: `app/` (app data), `user/` (user data).                                                                                                                                                             |
 | `styles/`             | Application CSS. `styles/css/styles.css` is the Tailwind entry.                                                                                                                                                                                   |
 | `layouts/`            | Main application layouts.                                                                                                                                                                                                                         |
-| `routes/`             | `routes.tsx` builds the router from each feature's `routes/index.ts` (feature route files are `{route-name}.route.tsx`).                                                                                                                          |
+| `routes/`             | `routes.tsx` builds the route tree and the router: the root route, the layout routes, and each feature's routes from its `routes/index.ts` (feature route files are `{route-name}.route.tsx`).                                                    |
 | `providers/`          | `index.ts`, `app/` (wraps all providers), and one folder per provider: `{provider}.context.ts`, `{provider}.provider.tsx`, `use{Provider}.ts`.                                                                                                    |
 | `hooks/`              | App-wide hooks the app writes, one `use{HookName}.ts` file each (`useAppDispatch.ts`, `useAppSelector.ts`: the typed Redux hooks). Library hooks are imported from `@uidotdev/usehooks` instead. See the [Hook guide](../hook/README.md).         |
 | `lib/`                | Shared TypeScript code that isn't an npm dependency.                                                                                                                                                                                              |
-| `features/{feature}/` | Everything one feature needs. See the [Feature guide](../feature/README.md).                                                                                                                                                                      |
+| `features/{feature}/` | Everything one feature needs. See the [Feature guide](../feature/README.md). `features/app/` holds the app's own pages: the global error page and the not-found page, with the root route.                                                        |
 
 `public/` holds publicly served files (favicon, `robots.txt`).
 
@@ -84,12 +89,21 @@ AppProvider                     <Provider store={store}>: the store is available
           every component whose selected value changed re-renders
 ```
 
-Two flows in the app today:
+Flows in the app today:
 
-| Flow          | Writer                                                                      | Store field                 | Readers                                                                                               |
-| ------------- | --------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| App bar title | `Page` dispatches `setAppBarTitle(appBarTitle)`                             | `appData.appBar.title`      | `AppBar` shows it                                                                                     |
-| Side drawer   | `AppBar`'s toggle dispatches `setSideDrawerOpen()` / `setSideDrawerClose()` | `appData.sideDrawer.isOpen` | `SideDrawer` opens and closes its panel with it; `DefaultLayout` blocks the page while it overlays it |
+| Flow          | Writer                                                                                           | Store field                                          | Readers                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| App bar title | `Page` dispatches `setAppBarTitle(appBarTitle)`                                                  | `appData.appBar.title`                               | `AppBar` shows it                                                                                     |
+| Side drawer   | `AppBar`'s toggle dispatches `setSideDrawerOpen()` / `setSideDrawerClose()`                      | `appData.sideDrawer.isOpen`                          | `SideDrawer` opens and closes its panel with it; `DefaultLayout` blocks the page while it overlays it |
+| Logging in    | `LoginForm` dispatches the `loginUser` thunk and `unwrap()`s it                                  | `user.currentUser`, `user.accessToken`, `user.login` | `AppBar`, `Navbar`, `SideMenu`; `httpClient` sends the token                                          |
+| Logging out   | `LogoutView` dispatches `logOutUser()` after the API call; so does the 401 handler in `main.tsx` | `user` back to its initial state                     | the same                                                                                              |
+
+The session lives in memory only: nothing writes it to localStorage, so reloading the page logs the user out.
+
+**A 401 outside `/auth`** means the session is over. `httpClient` calls the handler `main.tsx` gave it, which
+dispatches `logOutUser()` and navigates to `/auth/login` with the page the user was on as `state.from`. After the
+next login, `LoginForm` opens that page again. On an `/auth` page a 401 is a failed login, and nothing happens
+besides the request's own error.
 
 A feature context works the same way inside its subtree: the provider owns the state, and components below it read
 and change it through the provider hook.
@@ -100,5 +114,25 @@ service, and the slice stores the result from the thunk's `fulfilled` action. Se
 
 ## How a feature renders inside the layout
 
-**TBD.** Options to decide with the user: a layout route with `<Outlet />` in the router, or each view
-wrapping itself in a layout as today.
+The router is a data router (`createBrowserRouter`), built from nested route objects in `src/routes/routes.tsx`:
+
+```ts
+export const routes: RouteObject[] = [
+  createRootRoute([
+    { path: '/', Component: DefaultLayout, children: homeRoutes },
+    { path: '/auth', Component: AuthLayout, children: authRoutes },
+  ]),
+];
+```
+
+- **Layouts are routes.** A layout renders the matching child route with `<Outlet />`. Views never wrap themselves in
+  a layout.
+- **A feature's routes are children of one layout route.** Their paths are relative to it (`'test'`, `'login'`, an
+  `index` route for the layout's own path). A new feature's routes are spread into the `children` of the layout they
+  belong to.
+- **Each view route sets `ErrorBoundary: RouteError`** (`@/components/route-error/route-error.component`). An error a
+  view throws then shows inside the layout, and the side menu and app bar stay.
+- **The root route** (`createRootRoute` in `features/app/routes`) has no path. Its `ErrorBoundary` is
+  `AppErrorView`, which catches what no route below catches, a layout's own errors included. It adds a `*` route,
+  `NotFoundView`, outside every layout, so an unknown URL reads the same for signed-out users.
+- Server data still goes through thunks, not route loaders or actions.

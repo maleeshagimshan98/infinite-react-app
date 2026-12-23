@@ -88,6 +88,7 @@ prefix of `components/_app`, which marks app-level components.
 | Feature types      | `{name}.model.ts`                | `user.model.ts` (in `features/{feature}/types/`)         |
 | Shared types       | `{name}.types.ts`                | `breadcrumb.types.ts`                                    |
 | Utilities          | `{name}.utils.ts`                | `order-filter.utils.ts` (in `features/{feature}/utils/`) |
+| Error class        | `{name}.error.ts`                | `http.error.ts` (in `src/app/errors/`)                   |
 | Provider context   | `{provider}.context.ts`          | `app.context.ts`                                         |
 | Provider component | `{provider}.provider.tsx`        | `app.provider.tsx`                                       |
 | Provider hook      | `use{Provider}.ts`               | `useApp.ts`                                              |
@@ -103,7 +104,12 @@ prefix of `components/_app`, which marks app-level components.
   (`auto-complete/`). Each file still starts with the folder's name. See the
   [Component guide](../component/README.md#folders).
 - **Provider components render JSX**, so they use `.tsx`.
-- **API services** live in `features/{feature}/api/`.
+- **API services** live in `features/{feature}/api/`, and call the API through `httpClient`
+  (`src/app/http/http-client.ts`).
+- **Error classes** extend `InfiniteReactAppError` (`src/app/errors/infinite-react-app.error.ts`), one class per
+  `{name}.error.ts` file. App-wide ones live in `src/app/errors/`, a feature's own in `features/{feature}/api/errors/`.
+- **`src/app/`** holds app-level code that isn't UI (error classes, the HTTP client). A file there that no suffix
+  in the table fits is plain kebab-case: `http-client.ts`.
 - **Views** live in `features/{feature}/views/`. The file is the kebab-cased view name: `LoginView` →
   `login.view.tsx`.
 - **Specs** sit next to the file they test. Shared test helpers live in `src/test/` with plain kebab-case names

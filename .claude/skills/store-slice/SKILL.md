@@ -41,18 +41,20 @@ Work through the steps in order. Write no code until step 3 is settled.
 - **The app-wide user slice**, `src/store/user/user.slice.ts`: slice name `user`, registered as `user`, so
   components read `state.user.…`. It holds the logged-in user and the tokens, in memory only (never localStorage).
 
-  | Field          | Type                                 | Initial value |
-  | -------------- | ------------------------------------ | ------------- |
-  | `currentUser`  | `IAuthUser \| null` (`{ id, name }`) | `null`        |
-  | `accessToken`  | `string`                             | `''`          |
-  | `refreshToken` | `string`                             | `''`          |
+  | Field          | Type                                 | Initial value        |
+  | -------------- | ------------------------------------ | -------------------- |
+  | `currentUser`  | `IAuthUser \| null` (`{ id, name }`) | `null`               |
+  | `accessToken`  | `string`                             | `''`                 |
+  | `refreshToken` | `string`                             | `''`                 |
+  | `login`        | `ILoginState` (`{ status, error? }`) | `{ status: 'idle' }` |
 
-  | Action            | Payload     | What it changes                                        |
-  | ----------------- | ----------- | ------------------------------------------------------ |
-  | `setCurrentUser`  | `IAuthUser` | Sets `currentUser`. `LoginView` dispatches it.         |
-  | `setAccessToken`  | `string`    | Sets `accessToken`. `LoginView` dispatches it.         |
-  | `setRefreshToken` | `string`    | Sets `refreshToken`.                                   |
-  | `logOutUser`      | —           | Back to the initial state. `LogoutView` dispatches it. |
+  | Action            | Payload                       | What it changes                                                                                                                                                                                      |
+  | ----------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `loginUser`       | `{ email, password }` (thunk) | Calls `userService.login`. `fulfilled`: `currentUser` is `{ id, name: '' }`, `accessToken` the token. `rejected`: `login` is `failed` with the `rejectWithValue` message. `LoginForm` dispatches it. |
+  | `setCurrentUser`  | `IAuthUser`                   | Sets `currentUser`.                                                                                                                                                                                  |
+  | `setAccessToken`  | `string`                      | Sets `accessToken`.                                                                                                                                                                                  |
+  | `setRefreshToken` | `string`                      | Sets `refreshToken`.                                                                                                                                                                                 |
+  | `logOutUser`      | —                             | Back to the initial state. `LogoutView` and the 401 handler in `src/main.tsx` dispatch it.                                                                                                           |
 
   Refreshing the access token is planned (`Docs/TODO.yml`), not built.
 
@@ -150,16 +152,20 @@ Templates are in [examples.md](examples.md).
 Server data the store keeps goes through a thunk made with `createAsyncThunk`, in the slice that stores the result.
 
 - **Name it** like any action, verb first (`fetchOrders`, `cancelOrder`), with the type prefix
-  `'{sliceName}/{actionName}'` (`'orders/fetchOrders'`). Give the payload creator a return type
-  (`async (): Promise<IOrder[]> => …`).
-- **Its payload creator** calls the feature's service and returns the data. It doesn't read or write the store
-  itself.
+  `'{sliceName}/{actionName}'` (`'orders/fetchOrders'`). Type it with the generics
+  `createAsyncThunk<Returned, Arg, { rejectValue: string }>`.
+- **Its payload creator** calls the feature's service (which calls `httpClient` from `@/app/http/http-client`) and
+  returns the data. It doesn't read or write the store itself.
+- **It catches failures and returns `rejectWithValue(message)`**: the message to show the user, worked out from the
+  error (an `HttpError`'s `status`, `@/app/errors/http.error`).
 - **It dispatches three lifecycle actions:** `pending`, `fulfilled` (the data is `action.payload`) and `rejected`
-  (the error is `action.error`). Handle them in `extraReducers` with `builder.addCase`. `reducers` holds only the
-  slice's own actions.
+  (the `rejectWithValue` message is `action.payload`; an uncaught error is `action.error`). Handle them in
+  `extraReducers` with `builder.addCase`; `rejected` stores `action.payload ?? action.error.message`. `reducers`
+  holds only the slice's own actions.
 - **Record each request's progress** next to its data, in the `status` and `error` the user approved.
-- To keep the server's error details (validation messages), return `rejectWithValue(details)` from the payload
-  creator. They arrive as `action.payload` in `rejected`.
+- **A component that must act on the outcome** (navigate, toast, close a form) calls `unwrap()`:
+  `await dispatch(cancelOrder(id)).unwrap()` returns the payload or throws the `rejectWithValue` message, so the
+  component catches it. A component that only shows the data reads `status` and `error` from the store instead.
 - To skip a request, for example when the data is already loaded, pass a `condition(arg, { getState })` option.
   When it returns `false`, the thunk dispatches nothing.
 - Components dispatch the thunk from a `useEffect` (every value it uses in the dependency array) or a
@@ -178,7 +184,7 @@ test API from `vitest` explicitly.
 - **Run the reducer on each action** as a plain function: state in, action in, state out. Get the initial state
   with `reducer(undefined, { type: 'unknown' })`.
 - **Thunk lifecycle actions** are built with the thunk's action creators: `fetchOrders.pending('request-1')`,
-  `fetchOrders.fulfilled(payload, 'request-1')`.
+  `fetchOrders.fulfilled(payload, 'request-1')`, `fetchOrders.rejected(null, 'request-1', arg, 'message')`.
 - **The whole thunk:** dispatch it to a real store from `setupStore()` (`@/store/store`), with an MSW handler
   answering the request (`server.use(http.get(…))`, `server` from `@/test/msw/server`). Never mock axios. A request
   no handler covers fails the test.
@@ -206,7 +212,8 @@ npm test
 - [ ] The user confirmed every field (with `status` and `error`), every action and every thunk.
 - [ ] `{store-name}.slice.ts` is in the right folder, with the header, `I{PropertyName}State` interfaces, pure
       reducers, a default-exported reducer and named action exports.
-- [ ] Thunks handle `pending`, `fulfilled` and `rejected` in `extraReducers`.
+- [ ] Thunks return `rejectWithValue(message)` on failure, and handle `pending`, `fulfilled` and `rejected` in
+      `extraReducers`.
 - [ ] A new slice is registered in `rootReducer`.
 - [ ] The spec runs the reducer on every action and lifecycle action, and runs each thunk against MSW.
 - [ ] Lint, tsc and tests report nothing new.

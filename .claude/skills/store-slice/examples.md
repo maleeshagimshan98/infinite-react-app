@@ -71,6 +71,7 @@ orderService.cancelOrder(orderId: string): Promise<IOrder>
  */
 
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { HttpError } from '@/app/errors/http.error';
 import { orderService } from '@/features/orders/api/order.service';
 import type { IOrder } from '@/features/orders/types/order.model';
 
@@ -90,13 +91,31 @@ const initialOrdersState: IOrdersState = {
   orderList: { items: [], status: 'idle' },
 };
 
-export const fetchOrders = createAsyncThunk('orders/fetchOrders', async (): Promise<IOrder[]> => {
-  return orderService.fetchOrders();
-});
+/** The message a failed request shows the user. */
+const getErrorMessage = (error: unknown): string =>
+  error instanceof HttpError ? error.message : 'Unexpected error occurred.';
 
-export const cancelOrder = createAsyncThunk('orders/cancelOrder', async (orderId: string): Promise<IOrder> => {
-  return orderService.cancelOrder(orderId);
-});
+export const fetchOrders = createAsyncThunk<IOrder[], void, { rejectValue: string }>(
+  'orders/fetchOrders',
+  async (_arg, { rejectWithValue }) => {
+    try {
+      return await orderService.fetchOrders();
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error));
+    }
+  },
+);
+
+export const cancelOrder = createAsyncThunk<IOrder, string, { rejectValue: string }>(
+  'orders/cancelOrder',
+  async (orderId, { rejectWithValue }) => {
+    try {
+      return await orderService.cancelOrder(orderId);
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error));
+    }
+  },
+);
 
 export const ordersSlice = createSlice({
   name: 'orders',
@@ -114,7 +133,7 @@ export const ordersSlice = createSlice({
       })
       .addCase(fetchOrders.rejected, (state, action) => {
         state.orderList.status = 'failed';
-        state.orderList.error = action.error.message;
+        state.orderList.error = action.payload ?? action.error.message;
       })
       .addCase(cancelOrder.fulfilled, (state, action) => {
         const index = state.orderList.items.findIndex((order) => order.id === action.payload.id);
@@ -123,7 +142,7 @@ export const ordersSlice = createSlice({
         }
       })
       .addCase(cancelOrder.rejected, (state, action) => {
-        state.orderList.error = action.error.message;
+        state.orderList.error = action.payload ?? action.error.message;
       });
   },
 });
@@ -132,7 +151,9 @@ export default ordersSlice.reducer;
 ```
 
 - Dispatching `fetchOrders()` dispatches `orders/fetchOrders/pending`, calls the service, then dispatches
-  `…/fulfilled` with the data as the payload, or `…/rejected` with the error.
+  `…/fulfilled` with the data as the payload, or `…/rejected` with the `rejectWithValue` message as the payload.
+- A component that acts on the outcome calls `unwrap()`: `await dispatch(cancelOrder(orderId)).unwrap()` returns the
+  cancelled order, or throws the message.
 - `cancelOrder.pending` isn't handled, so nothing changes while the request runs.
 
 ## Register it

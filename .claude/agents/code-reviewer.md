@@ -72,6 +72,7 @@ table names. Read the sections that apply, not only the headings.
 | `*.view.tsx`, `*.route.tsx`, anything in `src/features/**`      | `Docs/guides/feature/README.md`                                                                                    |
 | `use*.ts`, `*.context.ts`, `*.provider.tsx`, `src/providers/**` | `Docs/guides/hook/README.md`                                                                                       |
 | `*.slice.ts`, `src/store/**`                                    | `Docs/guides/store-slice/README.md`                                                                                |
+| `src/app/**`, `src/routes/**`, `src/layouts/**`, `src/main.tsx` | `Docs/guides/architecture/README.md`                                                                               |
 | `*.spec.ts(x)`, `e2e/**`                                        | `Docs/guides/testing/README.md`                                                                                    |
 | CSS, `className`, `cn(…)`                                       | `Docs/guides/style/README.md` (Part A), `Docs/styling/README.md`, `Docs/rules/eslint/README.md` (Tailwind classes) |
 | `Docs/**`, `CLAUDE.md`, `.claude/**`                            | Step 4                                                                                                             |
@@ -82,7 +83,8 @@ Check at least these, the rules most often broken:
   `import type` for type-only imports; no `any`; a return type on every function (a `React.FC`-typed const
   counts); no `console`.
 - **Names:** kebab-case folders; files with their suffix (`.component.tsx`, `.view.tsx`, `.slice.ts`, `.route.tsx`,
-  `.service.ts`, `.model.ts`, `.types.ts`, `.utils.ts`, `.context.ts`, `.provider.tsx`), hooks as `use{HookName}.ts`;
+  `.service.ts`, `.model.ts`, `.types.ts`, `.utils.ts`, `.context.ts`, `.provider.tsx`, `.error.ts`), hooks as
+  `use{HookName}.ts`, a `src/app/` file no suffix fits in plain kebab-case (`http-client.ts`);
   a component folder named after its component (or, for related components where none is the parent, after their
   common prefix, every file starting with it); `{ViewName}View`, `on{Event}` props, `handle{Event}` functions,
   verb-first camelCase actions, `I{PropertyName}State` interfaces, `type {Name}ContextValue`.
@@ -92,13 +94,18 @@ Check at least these, the rules most often broken:
   reusable component with no state, effects, store, router or API.
 - **State:** never dispatched or set while rendering; `useAppSelector` and `useAppDispatch` only, one value per
   selector; contexts read through their provider hook, never `useContext` in a component; server data the store
-  keeps loaded through a thunk, not by calling a service from a component; pure reducers; no derived data stored.
-- **Views:** one outer `Page` per view; sections as `<section aria-label>` or `<div>`; exported from
-  `views/index.ts`; routes spread into `src/routes/routes.tsx`.
+  keeps loaded through a thunk, not by calling a service from a component; thunks returning
+  `rejectWithValue(message)` on failure and the slice storing `status` and `error`; `unwrap()` where a component
+  acts on a request's outcome; services calling `httpClient`, not axios directly; pure reducers; no derived data
+  stored.
+- **Views and routes:** one outer `Page` per view; no view wrapping itself in a layout; sections as
+  `<section aria-label>` or `<div>`; exported from `views/index.ts`; feature routes with relative paths and
+  `ErrorBoundary: RouteError`, spread into a layout route's `children` in `src/routes/routes.tsx`.
 - **Styling:** design-system tokens only (no `bg-blue-600`, arbitrary values, hex colours or literal inline
   styles); variants owned by the reusable component, call sites adding layout classes only; visual decisions taken
   from `Docs/styling/README.md` or the user.
-- **Tests:** a spec next to each file it tests; `render` or `renderWithProviders` as the Testing guide says; real
+- **Tests:** a spec next to each file it tests; `render`, `renderWithProviders` or `renderRoutesWithProviders` as
+  the Testing guide says; real
   providers and stores, no mocked hooks; `getByRole` first; `user-event`, never `fireEvent`; MSW for HTTP, never
   mocked axios; E2E specs never import from `src/`.
 

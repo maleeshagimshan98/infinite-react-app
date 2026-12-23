@@ -5,8 +5,8 @@
 import type React from 'react';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import { toast, ToastContainer } from 'react-toastify';
+import { httpClient } from '@/app/http/http-client';
 import { Page } from '@/components/_app/page/page.component';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -25,11 +25,8 @@ const LogoutView: React.FC = () => {
 
     const logoutUser = async (): Promise<void> => {
       try {
-        const logoutresponse = await axios.get(`${import.meta.env.VITE_API_URL}/auth/logout`, {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-        });
+        // The HTTP client sends the access token.
+        const logoutresponse = await httpClient.get('/auth/logout');
 
         if (logoutresponse.status === 204) {
           dispatch(logOutUser());

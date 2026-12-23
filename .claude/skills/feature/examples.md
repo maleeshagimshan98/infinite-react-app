@@ -98,7 +98,6 @@ only the sections that share its state.
  */
 
 import type React from 'react';
-import { DefaultLayout } from '@/layouts/default.layout';
 import { Page } from '@/components/_app/page/page.component';
 import { OrderFilterProvider } from '@/features/orders/context/order-filter.provider';
 import { OrderStatusSummary } from '@/features/orders/components/order-status-summary/order-status-summary.component';
@@ -107,27 +106,25 @@ import { OrderTable } from '@/features/orders/components/order-table/order-table
 
 const OrderListView: React.FC = () => {
   return (
-    <DefaultLayout>
-      <Page appBarTitle="Orders">
-        {/* Summary section */}
-        <section aria-label="Order summary">
-          <OrderStatusSummary />
+    <Page appBarTitle="Orders">
+      {/* Summary section */}
+      <section aria-label="Order summary">
+        <OrderStatusSummary />
+      </section>
+
+      {/* The filters and table sections share the filter state. */}
+      <OrderFilterProvider>
+        {/* Filters section */}
+        <div>
+          <OrderFilters />
+        </div>
+
+        {/* Table section */}
+        <section aria-label="Orders">
+          <OrderTable />
         </section>
-
-        {/* The filters and table sections share the filter state. */}
-        <OrderFilterProvider>
-          {/* Filters section */}
-          <div>
-            <OrderFilters />
-          </div>
-
-          {/* Table section */}
-          <section aria-label="Orders">
-            <OrderTable />
-          </section>
-        </OrderFilterProvider>
-      </Page>
-    </DefaultLayout>
+      </OrderFilterProvider>
+    </Page>
   );
 };
 
@@ -138,7 +135,7 @@ The view tree, written into the design's Sections table:
 
 ```text
 OrderListView                          views/order-list.view.tsx
-└─ DefaultLayout → Page "Orders"
+└─ Page "Orders"                       rendered by DefaultLayout's <Outlet />
    ├─ <section> Order summary
    │  └─ OrderStatusSummary            feature: reads state.orders
    │     └─ StatusLabel                app-wide reusable: props
@@ -173,8 +170,10 @@ export { OrderListView } from '@/features/orders/views/order-list.view';
 
 import type { RouteObject } from 'react-router-dom';
 import { OrderListView } from '@/features/orders/views';
+import { RouteError } from '@/components/route-error/route-error.component';
 
-export const ordersRoutes: RouteObject[] = [{ path: '/orders', element: <OrderListView /> }];
+/** Children of the `/` route, so they render inside `DefaultLayout`. Paths are relative to `/`. */
+export const ordersRoutes: RouteObject[] = [{ path: 'orders', Component: OrderListView, ErrorBoundary: RouteError }];
 ```
 
 `src/features/orders/routes/index.ts`:
@@ -187,12 +186,17 @@ export const ordersRoutes: RouteObject[] = [{ path: '/orders', element: <OrderLi
 export { ordersRoutes } from '@/features/orders/routes/orders.route';
 ```
 
-Then spread them into `src/routes/routes.tsx`:
+Then spread them into the `children` of their layout route in `src/routes/routes.tsx`:
 
 ```ts
 import { ordersRoutes } from '@/features/orders/routes';
 
-const routes: RouteObject[] = [...homeRoutes, ...authRoutes, ...ordersRoutes];
+export const routes: RouteObject[] = [
+  createRootRoute([
+    { path: '/', Component: DefaultLayout, children: [...homeRoutes, ...ordersRoutes] },
+    { path: '/auth', Component: AuthLayout, children: authRoutes },
+  ]),
+];
 ```
 
 ## E2E test

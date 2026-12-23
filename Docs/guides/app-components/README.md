@@ -179,17 +179,15 @@ the store.
 
 **How to use it.**
 
-Use it as a route's element. Wrap it in a layout to keep the side menu and app bar. The sample
-`/under-construction` route in `src/features/home/routes/home.route.tsx` does this:
+Use it as a route's `Component`. As a child of a layout route it keeps the side menu and app bar. The sample
+`/under-construction` route in `src/features/home/routes/home.route.tsx`, a child of the `/` route
+(`DefaultLayout`), does this:
 
 ```tsx
 {
-  path: '/under-construction',
-  element: (
-    <DefaultLayout>
-      <PageUnderConstruction />
-    </DefaultLayout>
-  ),
+  path: 'under-construction',
+  Component: PageUnderConstruction,
+  ErrorBoundary: RouteError,
 },
 ```
 

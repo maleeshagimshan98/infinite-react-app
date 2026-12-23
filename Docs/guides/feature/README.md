@@ -18,7 +18,7 @@ and decide when its state changes.
 5. Logic        utils/{name}.utils.ts, hooks/use{HookName}.ts, context/
 6. Components   components/{component-name}/, bottom-up
 7. View         views/{view-name}.view.tsx: sections of components, wrapped in Page
-8. Route        routes/{route-name}.route.tsx, spread into src/routes/routes.tsx
+8. Route        routes/{route-name}.route.tsx, spread into a layout route's children in src/routes/routes.tsx
 9. Tests        a spec next to each file, one E2E test for the main flow
 ```
 
@@ -27,8 +27,8 @@ and decide when its state changes.
 ```text
 src/features/{feature}/
 ├─ api/
-│  ├─ errors/       errors thrown when making HTTP requests
-│  ├─ base/         base request logic wrapped in try/catch that re-throws application-level errors
+│  ├─ errors/       {name}.error.ts: the feature's error classes, extending InfiniteReactAppError
+│  ├─ base/         TBD: request logic of the feature's own (httpClient already covers the app-wide part)
 │  └─ {service-name}.service.ts  API classes (folder stays empty if there are none)
 ├─ hooks/           feature-only hooks, one per use{HookName}.ts file
 ├─ context/         feature-only contexts and providers
@@ -216,9 +216,12 @@ export type OrderFilterContextValue = {
 Server data that the store keeps reaches it through a thunk. A component dispatches the thunk, the thunk calls the
 feature's service, and the slice stores the result.
 
-**The API layer is TBD.** The plan in `Docs/TODO.yml`: `api/base/` wraps requests in try/catch and re-throws
-application-level errors defined in `api/errors/`, and the services in `api/{service-name}.service.ts` build on it.
-Until that's decided, the examples assume a service whose methods return the response data:
+**Services** in `api/{service-name}.service.ts` call the API through `httpClient` (`@/app/http/http-client`).
+Paths are relative to `VITE_API_URL`, the logged-in user's access token goes with every request, and every failure
+rejects as an `HttpError` (`@/app/errors/http.error`) that carries the HTTP status. A service that finds an error
+inside a successful reply throws an `HttpError` too (see `features/auth/api/user.service.ts`). Errors of the
+feature's own go in `api/errors/{name}.error.ts` and extend `InfiniteReactAppError`. What `api/base/` adds on top is
+still TBD. The examples assume a service whose methods return the response data:
 
 ```ts
 orderService.fetchOrders(): Promise<IOrder[]>
@@ -229,6 +232,7 @@ The slice declares the thunks and records each request's progress next to its da
 
 ```ts
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { HttpError } from '@/app/errors/http.error';
 import { orderService } from '@/features/orders/api/order.service';
 import type { IOrder } from '@/features/orders/types/order.model';
 
@@ -248,13 +252,31 @@ const initialOrdersState: IOrdersState = {
   orderList: { items: [], status: 'idle' },
 };
 
-export const fetchOrders = createAsyncThunk('orders/fetchOrders', async (): Promise<IOrder[]> => {
-  return orderService.fetchOrders();
-});
+/** The message a failed request shows the user. */
+const getErrorMessage = (error: unknown): string =>
+  error instanceof HttpError ? error.message : 'Unexpected error occurred.';
 
-export const cancelOrder = createAsyncThunk('orders/cancelOrder', async (orderId: string): Promise<IOrder> => {
-  return orderService.cancelOrder(orderId);
-});
+export const fetchOrders = createAsyncThunk<IOrder[], void, { rejectValue: string }>(
+  'orders/fetchOrders',
+  async (_arg, { rejectWithValue }) => {
+    try {
+      return await orderService.fetchOrders();
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error));
+    }
+  },
+);
+
+export const cancelOrder = createAsyncThunk<IOrder, string, { rejectValue: string }>(
+  'orders/cancelOrder',
+  async (orderId, { rejectWithValue }) => {
+    try {
+      return await orderService.cancelOrder(orderId);
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error));
+    }
+  },
+);
 
 export const ordersSlice = createSlice({
   name: 'orders',
@@ -272,7 +294,7 @@ export const ordersSlice = createSlice({
       })
       .addCase(fetchOrders.rejected, (state, action) => {
         state.orderList.status = 'failed';
-        state.orderList.error = action.error.message;
+        state.orderList.error = action.payload ?? action.error.message;
       })
       .addCase(cancelOrder.fulfilled, (state, action) => {
         const index = state.orderList.items.findIndex((order) => order.id === action.payload.id);
@@ -281,7 +303,7 @@ export const ordersSlice = createSlice({
         }
       })
       .addCase(cancelOrder.rejected, (state, action) => {
-        state.orderList.error = action.error.message;
+        state.orderList.error = action.payload ?? action.error.message;
       });
   },
 });
@@ -290,7 +312,9 @@ export default ordersSlice.reducer;
 ```
 
 - Dispatching `fetchOrders()` dispatches `orders/fetchOrders/pending`, calls the service, then dispatches
-  `…/fulfilled` with the data as the payload, or `…/rejected` with the error.
+  `…/fulfilled` with the data as the payload, or `…/rejected` with the `rejectWithValue` message as the payload.
+- Each thunk catches its failures and returns `rejectWithValue(message)`, typed by `{ rejectValue: string }`. The
+  `rejected` reducer stores `action.payload ?? action.error.message` (the second is for errors it didn't catch).
 - `extraReducers` handles those lifecycle actions. `reducers` holds only the slice's own actions.
 - `status` and `error` are part of the state shape, so the user approves them like any other field.
 - More on thunks: [Async actions (thunks)](../store-slice/README.md#async-actions-thunks) in the Store slice guide.
@@ -353,6 +377,7 @@ export { OrderTableRow };
 ```tsx
 import type React from 'react';
 import { useEffect } from 'react';
+import { toast } from 'react-toastify';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { cancelOrder, fetchOrders } from '@/features/orders/store/orders.slice';
@@ -371,9 +396,13 @@ const OrderTable: React.FC = () => {
     dispatch(fetchOrders());
   }, [dispatch]);
 
-  // When the user cancels an order in a row.
-  const handleCancel = (orderId: string): void => {
-    dispatch(cancelOrder(orderId));
+  // When the user cancels an order in a row. unwrap() throws the rejectWithValue message when it fails.
+  const handleCancel = async (orderId: string): Promise<void> => {
+    try {
+      await dispatch(cancelOrder(orderId)).unwrap();
+    } catch (error) {
+      toast.error(typeof error === 'string' ? error : 'Unexpected error occurred.');
+    }
   };
 
   if (loadStatus === 'idle' || loadStatus === 'loading') {
@@ -424,7 +453,7 @@ The orders list page has three sections:
 
 ```text
 OrderListView                          views/order-list.view.tsx
-└─ DefaultLayout → Page "Orders"
+└─ Page "Orders"                       rendered by DefaultLayout's <Outlet />
    ├─ <section> Order summary
    │  └─ OrderStatusSummary            feature: reads state.orders
    │     └─ StatusLabel                app-wide reusable: props
@@ -442,7 +471,6 @@ OrderListView                          views/order-list.view.tsx
 
 ```tsx
 import type React from 'react';
-import { DefaultLayout } from '@/layouts/default.layout';
 import { Page } from '@/components/_app/page/page.component';
 import { OrderFilterProvider } from '@/features/orders/context/order-filter.provider';
 import { OrderStatusSummary } from '@/features/orders/components/order-status-summary/order-status-summary.component';
@@ -451,27 +479,25 @@ import { OrderTable } from '@/features/orders/components/order-table/order-table
 
 const OrderListView: React.FC = () => {
   return (
-    <DefaultLayout>
-      <Page appBarTitle="Orders">
-        {/* Summary section */}
-        <section aria-label="Order summary">
-          <OrderStatusSummary />
+    <Page appBarTitle="Orders">
+      {/* Summary section */}
+      <section aria-label="Order summary">
+        <OrderStatusSummary />
+      </section>
+
+      {/* The filters and table sections share the filter state. */}
+      <OrderFilterProvider>
+        {/* Filters section */}
+        <div>
+          <OrderFilters />
+        </div>
+
+        {/* Table section */}
+        <section aria-label="Orders">
+          <OrderTable />
         </section>
-
-        {/* The filters and table sections share the filter state. */}
-        <OrderFilterProvider>
-          {/* Filters section */}
-          <div>
-            <OrderFilters />
-          </div>
-
-          {/* Table section */}
-          <section aria-label="Orders">
-            <OrderTable />
-          </section>
-        </OrderFilterProvider>
-      </Page>
-    </DefaultLayout>
+      </OrderFilterProvider>
+    </Page>
   );
 };
 
@@ -499,21 +525,23 @@ export { OrderListView };
   So does a main view without one: the app bar keeps the previous page's title.
 - When the back button is pressed, `Page` should call a store action that hides any active modals.
   **TBD:** that action doesn't exist yet (see the modal manager in the [Store slice guide](../store-slice/README.md)).
-- **Layout: TBD.** Today each view wraps itself in `DefaultLayout`, as above. Whether the layout moves into the route
-  tree is still open. See [How a feature renders inside the layout](../architecture/README.md#how-a-feature-renders-inside-the-layout).
+- **A view never wraps itself in a layout.** Its route is a child of a layout route, and the layout renders it
+  through `<Outlet />`. See [Routes](#routes) and
+  [How a feature renders inside the layout](../architecture/README.md#how-a-feature-renders-inside-the-layout).
 - Export views from `features/{feature}/views/index.ts`.
 
 ## How and when state changes
 
 State changes at these moments only:
 
-| When                                                   | Where                                 | How                                                                                     | Orders example                                                  |
-| ------------------------------------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| A component mounts, or a value it depends on changes   | Feature component                     | `useEffect` dispatches a fetch thunk. List every value it uses in the dependency array. | `OrderTable` dispatches `fetchOrders()`                         |
-| The user does something                                | Feature component                     | A `handle{Event}` function dispatches an action or thunk, or calls a context setter.    | `OrderFilters` calls `setStatus` when the status select changes |
-| A child or `src/components` component reports an event | The feature component that renders it | Passes its `handle{Event}` as the `on{Event}` prop.                                     | `OrderTableRow`'s `onCancel` → `OrderTable`'s `handleCancel`    |
-| A request settles                                      | The slice's `extraReducers`           | `pending`, `fulfilled` and `rejected` update the slice.                                 | `cancelOrder.fulfilled` replaces the order in `orderList.items` |
-| A view renders                                         | `Page`                                | Sets the app bar title from `appBarTitle`, unless it's `''`.                            | `appBarTitle="Orders"`                                          |
+| When                                                   | Where                                 | How                                                                                                               | Orders example                                                           |
+| ------------------------------------------------------ | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| A component mounts, or a value it depends on changes   | Feature component                     | `useEffect` dispatches a fetch thunk. List every value it uses in the dependency array.                           | `OrderTable` dispatches `fetchOrders()`                                  |
+| The user does something                                | Feature component                     | A `handle{Event}` function dispatches an action or thunk, or calls a context setter.                              | `OrderFilters` calls `setStatus` when the status select changes          |
+| A child or `src/components` component reports an event | The feature component that renders it | Passes its `handle{Event}` as the `on{Event}` prop.                                                               | `OrderTableRow`'s `onCancel` → `OrderTable`'s `handleCancel`             |
+| A request settles                                      | The slice's `extraReducers`           | `pending`, `fulfilled` and `rejected` update the slice.                                                           | `cancelOrder.fulfilled` replaces the order in `orderList.items`          |
+| A component needs a request's outcome                  | The component that dispatched it      | Its `handle{Event}` awaits `dispatch(thunk(arg)).unwrap()`: the payload, or the `rejectWithValue` message thrown. | `OrderTable`'s `handleCancel` shows the message when `cancelOrder` fails |
+| A view renders                                         | `Page`                                | Sets the app bar title from `appBarTitle`, unless it's `''`.                                                      | `appBarTitle="Orders"`                                                   |
 
 Cancelling an order, end to end:
 
@@ -545,35 +573,51 @@ Rules:
 
 ## Routes
 
-Define routes in `routes/{route-name}.route.tsx`:
+The router is a data router. A feature's routes are children of one layout route, so the layout renders them through
+its `<Outlet />`. Define them in `routes/{route-name}.route.tsx`, with paths relative to the layout's path, the
+view as `Component`, and the shared `RouteError` as `ErrorBoundary`:
 
 ```tsx
 import type { RouteObject } from 'react-router-dom';
-import { OrderListView } from '@/features/orders/views';
+import { OrderListView, OrderDetailsView } from '@/features/orders/views';
+import { RouteError } from '@/components/route-error/route-error.component';
 
-export const ordersRoutes: RouteObject[] = [{ path: '/orders', element: <OrderListView /> }];
+export const ordersRoutes: RouteObject[] = [
+  { path: 'orders', Component: OrderListView, ErrorBoundary: RouteError },
+  { path: 'orders/:orderId', Component: OrderDetailsView, ErrorBoundary: RouteError },
+];
 ```
 
-Export them from `routes/index.ts`, then spread them into `src/routes/routes.tsx`:
+Export them from `routes/index.ts`, then spread them into the `children` of their layout route in
+`src/routes/routes.tsx` (`DefaultLayout` for the signed-in app, `AuthLayout` for the auth pages):
 
 ```ts
-const routes: RouteObject[] = [...homeRoutes, ...authRoutes, ...ordersRoutes];
+export const routes: RouteObject[] = [
+  createRootRoute([
+    { path: '/', Component: DefaultLayout, children: [...homeRoutes, ...ordersRoutes] },
+    { path: '/auth', Component: AuthLayout, children: authRoutes },
+  ]),
+];
 ```
 
-Server data goes through thunks, not route loaders or actions. How views sit inside the layout is
-[TBD](../architecture/README.md#how-a-feature-renders-inside-the-layout).
+- `ErrorBoundary: RouteError` shows an error the view throws inside the layout, so the side menu and app bar stay.
+  An error no view route catches reaches the root route's `AppErrorView`. URLs that match no route render
+  `NotFoundView` (both in `features/app`).
+- An `index: true` route renders at the layout's own path (`HomeView` at `/`).
+- Server data goes through thunks, not route loaders or actions.
 
 ## Tests
 
 A spec sits next to each file. See the [Testing guide](../testing/README.md).
 
-| What                                                         | How                                                                                                      |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| Slice reducers and thunks                                    | Run the reducer on the thunk's lifecycle actions, and dispatch the whole thunk to a real store with MSW. |
-| `utils` functions                                            | Call them with plain data.                                                                               |
-| Components that use no store, router or context              | `render`.                                                                                                |
-| Components and views that use the store, router or a context | `renderWithProviders`, inside the real feature provider, with MSW answering HTTP.                        |
-| The feature's main flow                                      | One Playwright test in `e2e/`.                                                                           |
+| What                                                                                  | How                                                                                                      |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Slice reducers and thunks                                                             | Run the reducer on the thunk's lifecycle actions, and dispatch the whole thunk to a real store with MSW. |
+| `utils` functions                                                                     | Call them with plain data.                                                                               |
+| Components that use no store, router or context                                       | `render`.                                                                                                |
+| Components and views that use the store, router or a context                          | `renderWithProviders`, inside the real feature provider, with MSW answering HTTP.                        |
+| Routes, and components that need a data router (`location.state`, an `ErrorBoundary`) | `renderRoutesWithProviders(routes, { initialEntries })`.                                                 |
+| The feature's main flow                                                               | One Playwright test in `e2e/`.                                                                           |
 
 A slice spec (`store/orders.slice.spec.ts`). The thunk's action creators build its lifecycle actions: `pending` takes
 a request id, `fulfilled` the payload and a request id:
@@ -651,7 +695,7 @@ describe('OrderTable', () => {
    [Confirm with the user before writing code](#confirm-with-the-user-before-writing-code)).
 2. **Folders** created as in [Folder structure](#folder-structure), with a `.gitkeep` in each empty one.
 3. **Types** in `types/{name}.model.ts`.
-4. **Service** in `api/{service-name}.service.ts` (the API layer is TBD).
+4. **Service** in `api/{service-name}.service.ts`, calling `httpClient`.
 5. **Slice** with the user's state shape, its actions and its thunks, registered in `src/store/store.ts` (see the
    [Store slice guide](../store-slice/README.md)).
 6. **Logic:** `utils/{name}.utils.ts`, hooks and contexts.
@@ -659,7 +703,8 @@ describe('OrderTable', () => {
    (see [Feature components](../component/README.md#feature-components)).
 8. **Views** composed of sections and wrapped in `Page`, exported from `views/index.ts` (see
    [Views and the `Page` wrapper](#views-and-the-page-wrapper)).
-9. **Routes** exported from `routes/index.ts` and spread into `src/routes/routes.tsx`.
+9. **Routes** with relative paths and `ErrorBoundary: RouteError`, exported from `routes/index.ts` and spread into
+   a layout route's `children` in `src/routes/routes.tsx`.
 10. **Tests:** a spec next to each slice, utils file, hook, component and view, and an E2E test in `e2e/` for the
     main flow.
 11. **Check:** `npm test`, `npx tsc -p tsconfig.json` and `npm run lint` report nothing new.

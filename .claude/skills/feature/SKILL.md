@@ -50,11 +50,10 @@ took from it.
 
 **Open decisions: ask before relying on them**
 
-- **The layout.** Today each view wraps itself in `DefaultLayout`. Whether the layout moves into the route tree is
-  undecided. Follow today's pattern unless the user decides otherwise.
-- **The API layer.** The plan is `api/base/` (requests wrapped in try/catch that re-throw application-level errors
-  from `api/errors/`) with services in `api/{service-name}.service.ts` built on it. That isn't decided: ask how the
-  service reaches the server.
+- **The layout** of the feature's pages: which layout route (`DefaultLayout` at `/`, `AuthLayout` at `/auth`) its
+  routes go under, if the request doesn't say.
+- **`api/base/`.** Services call `httpClient`; what a feature's own `api/base/` would add on top isn't decided. Ask
+  before writing one.
 - **Modals.** Modal state belongs in the modal manager slice, whose shape and actions aren't confirmed yet.
 - **The back button.** `Page` should hide active modals when it's pressed. That action doesn't exist yet.
 
@@ -73,20 +72,20 @@ Record the user's answers in the plan file, then build.
 ```text
 1. Folders      the tree below, a .gitkeep in each empty folder
 2. Types        types/{name}.model.ts
-3. Service      api/{service-name}.service.ts                (the API layer: ask)
+3. Service      api/{service-name}.service.ts, calling httpClient
 4. Slice        store/{store-name}.slice.ts + its thunks      → use the store-slice skill
 5. Logic        utils/{name}.utils.ts; hooks/; context/       → use the hook skill for hooks and contexts
 6. Components   components/{component-name}/, bottom-up       → use the component skill
 7. View         views/{view-name}.view.tsx + views/index.ts
-8. Route        routes/{route-name}.route.tsx + routes/index.ts, spread into src/routes/routes.tsx
+8. Route        routes/{route-name}.route.tsx + routes/index.ts, spread into a layout route's children
 9. Tests        a spec next to each file, one E2E test for the main flow
 ```
 
 ```text
 src/features/{feature}/
 ├─ api/
-│  ├─ errors/       errors thrown when making HTTP requests
-│  ├─ base/         base request logic wrapped in try/catch that re-throws application-level errors
+│  ├─ errors/       {name}.error.ts: the feature's error classes, extending InfiniteReactAppError
+│  ├─ base/         TBD: request logic of the feature's own (httpClient covers the app-wide part)
 │  └─ {service-name}.service.ts
 ├─ hooks/           feature-only hooks, one per use{HookName}.ts file
 ├─ context/         feature-only contexts and providers
@@ -113,7 +112,10 @@ Templates for the types, utils, view, route and E2E test are in [examples.md](ex
 - Imports from `src` use `@/…`, never a relative path. Type-only imports use `import type`. Never `any`. Every
   function has a return type (a `React.FC`-typed const counts).
 - Folders are kebab-case. Files are kebab-case with a suffix: `.model.ts`, `.service.ts`, `.slice.ts`, `.utils.ts`,
-  `.context.ts`, `.provider.tsx`, `.component.tsx`, `.view.tsx`, `.route.tsx`. Hooks are `use{HookName}.ts`.
+  `.context.ts`, `.provider.tsx`, `.component.tsx`, `.view.tsx`, `.route.tsx`, `.error.ts` (error classes). Hooks
+  are `use{HookName}.ts`.
+- **Services** call the API through `httpClient` (`@/app/http/http-client`): paths relative to `VITE_API_URL`, the
+  access token sent, every failure rejected as an `HttpError` (`@/app/errors/http.error`) with the HTTP status.
 
 ### Where the logic goes
 
@@ -158,7 +160,8 @@ Components import one way: view → feature → shared → `_app` → reusable.
   would name (assistive tech lists it as a region), or a plain `<div>` when the grouping is only for layout. A
   section is markup in the view, not a component or a file.
 - Every main view wraps its content in `Page` (`@/components/_app/page/page.component`): one outer `Page` per view,
-  with the view's `appBarTitle`. Today the view also wraps itself in `DefaultLayout` (`@/layouts/default.layout`).
+  with the view's `appBarTitle`. A view never wraps itself in a layout: the layout route renders it through
+  `<Outlet />`.
 - A **child `Page`** inside the view wraps a full-page overlay. With an `appBarTitle` it sets the app bar title;
   without one the title stays as it is.
 - Wrap a feature provider around only the sections that share its state.
@@ -167,8 +170,14 @@ Components import one way: view → feature → shared → `_app` → reusable.
 
 ### Routes
 
-- `routes/{route-name}.route.tsx` exports `{feature}Routes: RouteObject[]`. `routes/index.ts` re-exports it, and
-  `src/routes/routes.tsx` spreads it into its `routes` array.
+- The router is a data router. `routes/{route-name}.route.tsx` exports `{feature}Routes: RouteObject[]`: paths
+  relative to the layout route (`'orders'`, `'orders/:orderId'`, `index: true` for the layout's own path), the view
+  as `Component`, and `ErrorBoundary: RouteError` (`@/components/route-error/route-error.component`) on every view
+  route, so an error shows inside the layout.
+- `routes/index.ts` re-exports them, and `src/routes/routes.tsx` spreads them into the `children` of their layout
+  route: `{ path: '/', Component: DefaultLayout, children: [...homeRoutes, ...ordersRoutes] }`. The root route
+  around the layouts (`createRootRoute`, `features/app`) catches what no route catches and renders the not-found
+  page; leave it as it is.
 - Import from a folder's `index.ts` where one exists (`@/features/orders/views`, `@/features/orders/routes`).
 - Server data goes through thunks, not route loaders or actions.
 
@@ -182,6 +191,7 @@ State changes at these moments only:
 | The user does something                                | Feature component                     | A `handle{Event}` function dispatches an action or thunk, or calls a context setter.    |
 | A child or `src/components` component reports an event | The feature component that renders it | Passes its `handle{Event}` as the `on{Event}` prop.                                     |
 | A request settles                                      | The slice's `extraReducers`           | `pending`, `fulfilled` and `rejected` update the slice.                                 |
+| A component needs a request's outcome                  | The component that dispatched it      | Its `handle{Event}` awaits `dispatch(thunk(arg)).unwrap()` and catches the message.     |
 | A view renders                                         | `Page`                                | Sets the app bar title from `appBarTitle`, unless it's `''`.                            |
 
 - **Never change state while rendering.** No dispatch or setter call in a component's body: do it in an effect or
@@ -192,6 +202,8 @@ State changes at these moments only:
   component decides what changes.
 - **Server data the store keeps goes through a thunk.** Only a one-off request whose result one component needs may
   call the service directly, keeping the answer in that component's `useState`.
+- **Thunks return `rejectWithValue(message)` on failure**, and the slice stores the request's `status` and `error`.
+  A component that must act on the outcome (navigate, toast) calls `unwrap()` on the dispatch.
 - **Skip a fetch when the data is already there** with the thunk's `condition` option.
 
 ## 4. Test it
@@ -199,13 +211,14 @@ State changes at these moments only:
 A spec sits next to each file (`order-filter.utils.ts` → `order-filter.utils.spec.ts`), starts with the copyright
 header and imports the test API from `vitest` explicitly.
 
-| What                                                         | How                                                                                                        |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| Slice reducers and thunks                                    | Run the reducer on the thunk's lifecycle actions, and dispatch the whole thunk to a real store with MSW.   |
-| `utils` functions                                            | Call them with plain data.                                                                                 |
-| Components that use no store, router or context              | `render` from `@testing-library/react`.                                                                    |
-| Components and views that use the store, router or a context | `renderWithProviders` from `@/test/test-utils`, inside the real feature provider, with MSW answering HTTP. |
-| The feature's main flow                                      | One Playwright test in `e2e/{feature}.spec.ts`.                                                            |
+| What                                                                                  | How                                                                                                        |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Slice reducers and thunks                                                             | Run the reducer on the thunk's lifecycle actions, and dispatch the whole thunk to a real store with MSW.   |
+| `utils` functions                                                                     | Call them with plain data.                                                                                 |
+| Components that use no store, router or context                                       | `render` from `@testing-library/react`.                                                                    |
+| Components and views that use the store, router or a context                          | `renderWithProviders` from `@/test/test-utils`, inside the real feature provider, with MSW answering HTTP. |
+| Routes, and components that need a data router (`location.state`, an `ErrorBoundary`) | `renderRoutesWithProviders(routes, { initialEntries })` from `@/test/test-utils`.                          |
+| The feature's main flow                                                               | One Playwright test in `e2e/{feature}.spec.ts`.                                                            |
 
 - Register the feature's slice in `src/store/store.ts` before `preloadedState` can seed it.
 - Mock HTTP with MSW (`server.use(…)`, `server` from `@/test/msw/server`), never by mocking axios.
@@ -233,6 +246,7 @@ npm test
 - [ ] Types, service, slice (registered), logic, components, views and routes exist, in their folders, with their
       suffixes and the header.
 - [ ] Each view has one outer `Page`, groups its components into sections, and is exported from `views/index.ts`.
-- [ ] The routes are exported from `routes/index.ts` and spread into `src/routes/routes.tsx`.
+- [ ] The routes have relative paths and `ErrorBoundary: RouteError`, are exported from `routes/index.ts`, and are
+      spread into a layout route's `children` in `src/routes/routes.tsx`.
 - [ ] Every file has a spec next to it, and `e2e/` has one test for the main flow.
 - [ ] Lint, tsc and tests report nothing new.
