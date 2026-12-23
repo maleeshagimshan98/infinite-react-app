@@ -16,4 +16,5 @@ Sections marked **TBD** are not decided yet. Ask the user before filling one in.
 | [Store slice](./store-slice/README.md)               | Adding or changing Redux state, app-wide or per feature.                                                                            |
 | [Feature](./feature/README.md)                       | Designing and building a feature: concept, state, sections, views, when state changes.                                              |
 | [Testing](./testing/README.md)                       | Writing unit, component and E2E tests, and mocking HTTP.                                                                            |
+| [Mock server](./mock-server/README.md)               | Building the mock API from a Postman collection, for the dev app (`npm run dev:mock`) and every spec.                               |
 | [Style](./style/README.md)                           | Styling rules and design-system setup; filling in the app's visual decisions ([`Docs/styling`](../styling/README.md)) by interview. |

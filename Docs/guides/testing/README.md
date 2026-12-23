@@ -145,6 +145,12 @@ server.use(http.get('/api/users/1', () => HttpResponse.json({ id: '1', name: 'Ad
   `configureHttpClient({ getAccessToken: () => store.getState().user.accessToken })`. `setup.ts` resets that
   configuration after each test.
 - Put handlers that most specs need in `src/test/msw/handlers.ts`.
+- **The mock API.** Once an API has been mocked from a Postman collection (see the
+  [Mock server guide](../mock-server/README.md)), `handlers.ts` spreads its handlers (`@/mocks/handlers`), so every
+  spec starts with the collection's success responses. A test overrides one with a scenario
+  (`server.use(orderScenarios.fetchOrdersServerError)`) or an inline handler, and compares results with the fixtures
+  (`fetchOrdersSuccess`). The mock handlers match any origin and API root (`*/orders`), so they answer whatever
+  `VITE_API_URL` is stubbed to. An endpoint the collection doesn't cover still fails the test.
 - A request that **no handler covers fails the test** (`onUnhandledFrame: 'error'`), so a spec never reaches a real
   server.
 - jsdom enforces CORS on `XMLHttpRequest`, which axios uses. A handler for a **cross-origin** URL must send

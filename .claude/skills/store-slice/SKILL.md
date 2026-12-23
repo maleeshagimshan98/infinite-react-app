@@ -187,7 +187,9 @@ test API from `vitest` explicitly.
   `fetchOrders.fulfilled(payload, 'request-1')`, `fetchOrders.rejected(null, 'request-1', arg, 'message')`.
 - **The whole thunk:** dispatch it to a real store from `setupStore()` (`@/store/store`), with an MSW handler
   answering the request (`server.use(http.get(…))`, `server` from `@/test/msw/server`). Never mock axios. A request
-  no handler covers fails the test.
+  no handler covers fails the test. An endpoint mocked from a Postman collection (the `mock-server` skill) already
+  has a default handler: assert against its fixture, or override it with a scenario
+  (`server.use(orderScenarios.fetchOrdersServerError)`) or an inline handler.
 - **State for component specs** is built from the slice itself (`appDataReducer(undefined, setSideDrawerOpen())`),
   not written out by hand, so specs keep working when the state grows.
 

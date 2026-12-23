@@ -43,6 +43,8 @@ On commit, husky runs lint-staged, which runs Prettier on staged files.
 - Known bugs, tooling gaps and code that doesn't follow the guides yet: [`Docs/BACKLOG.yml`](../../BACKLOG.yml)
 - The app's visual decisions (design system, colours, type, spacing): [`Docs/styling`](../../styling/README.md)
 - Feature and bug-fix plans: `Docs/plans/`
+- The mock API, built from a Postman collection: [Mock server guide](../mock-server/README.md). The collections
+  themselves, with their secrets replaced, are kept in `Docs/api/` (created when the first one is mocked).
 
 ## Fill in the style guide
 

@@ -74,17 +74,20 @@ table names. Read the sections that apply, not only the headings.
 | `*.slice.ts`, `src/store/**`                                    | `Docs/guides/store-slice/README.md`                                                                                |
 | `src/app/**`, `src/routes/**`, `src/layouts/**`, `src/main.tsx` | `Docs/guides/architecture/README.md`                                                                               |
 | `*.spec.ts(x)`, `e2e/**`                                        | `Docs/guides/testing/README.md`                                                                                    |
+| `*.handlers.ts`, `*.fixtures.ts`, `src/mocks/**`, `Docs/api/**` | `Docs/guides/mock-server/README.md`                                                                                |
 | CSS, `className`, `cn(…)`                                       | `Docs/guides/style/README.md` (Part A), `Docs/styling/README.md`, `Docs/rules/eslint/README.md` (Tailwind classes) |
 | `Docs/**`, `CLAUDE.md`, `.claude/**`                            | Step 4                                                                                                             |
 
 Check at least these, the rules most often broken:
 
-- **Every file:** the copyright header block from the General guidelines, first; `@/` imports, never relative ones;
+- **Every file:** the copyright header block from the General guidelines, first (the generated
+  `public/mockServiceWorker.js` is the one exception); `@/` imports, never relative ones;
   `import type` for type-only imports; no `any`; a return type on every function (a `React.FC`-typed const
   counts); no `console`.
 - **Names:** kebab-case folders; files with their suffix (`.component.tsx`, `.view.tsx`, `.slice.ts`, `.route.tsx`,
-  `.service.ts`, `.model.ts`, `.types.ts`, `.utils.ts`, `.context.ts`, `.provider.tsx`, `.error.ts`), hooks as
-  `use{HookName}.ts`, a `src/app/` file no suffix fits in plain kebab-case (`http-client.ts`);
+  `.service.ts`, `.model.ts`, `.types.ts`, `.utils.ts`, `.context.ts`, `.provider.tsx`, `.error.ts`, `.handlers.ts`,
+  `.fixtures.ts`), hooks as `use{HookName}.ts`, a `src/app/` or `src/mocks/` file no suffix fits in plain
+  kebab-case (`http-client.ts`, `handlers.ts`);
   a component folder named after its component (or, for related components where none is the parent, after their
   common prefix, every file starting with it); `{ViewName}View`, `on{Event}` props, `handle{Event}` functions,
   verb-first camelCase actions, `I{PropertyName}State` interfaces, `type {Name}ContextValue`.

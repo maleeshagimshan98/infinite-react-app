@@ -86,7 +86,9 @@ src/features/{feature}/
 ├─ api/
 │  ├─ errors/       {name}.error.ts: the feature's error classes, extending InfiniteReactAppError
 │  ├─ base/         TBD: request logic of the feature's own (httpClient covers the app-wide part)
-│  └─ {service-name}.service.ts
+│  ├─ {service-name}.service.ts
+│  ├─ {service-name}.handlers.ts the service's mock API handlers, from a Postman collection (mock-server skill)
+│  └─ {service-name}.fixtures.ts the mock API's data: the collection's saved examples
 ├─ hooks/           feature-only hooks, one per use{HookName}.ts file
 ├─ context/         feature-only contexts and providers
 ├─ store/           domain slices and their thunks
@@ -112,8 +114,9 @@ Templates for the types, utils, view, route and E2E test are in [examples.md](ex
 - Imports from `src` use `@/…`, never a relative path. Type-only imports use `import type`. Never `any`. Every
   function has a return type (a `React.FC`-typed const counts).
 - Folders are kebab-case. Files are kebab-case with a suffix: `.model.ts`, `.service.ts`, `.slice.ts`, `.utils.ts`,
-  `.context.ts`, `.provider.tsx`, `.component.tsx`, `.view.tsx`, `.route.tsx`, `.error.ts` (error classes). Hooks
-  are `use{HookName}.ts`.
+  `.context.ts`, `.provider.tsx`, `.component.tsx`, `.view.tsx`, `.route.tsx`, `.error.ts` (error classes),
+  `.handlers.ts` and `.fixtures.ts` (the mock API's handlers and data, beside their service). Hooks are
+  `use{HookName}.ts`.
 - **Services** call the API through `httpClient` (`@/app/http/http-client`): paths relative to `VITE_API_URL`, the
   access token sent, every failure rejected as an `HttpError` (`@/app/errors/http.error`) with the HTTP status.
 
@@ -222,6 +225,9 @@ header and imports the test API from `vitest` explicitly.
 
 - Register the feature's slice in `src/store/store.ts` before `preloadedState` can seed it.
 - Mock HTTP with MSW (`server.use(…)`, `server` from `@/test/msw/server`), never by mocking axios.
+- Once the API is mocked from a Postman collection (the `mock-server` skill), every spec starts with its handlers
+  (`src/mocks/handlers.ts`). Override one with a scenario (`server.use(orderScenarios.fetchOrdersServerError)`) or an
+  inline handler, and compare results with the fixtures (`fetchOrdersSuccess`).
 - E2E specs test the running app, so they never import from `src/`. Keep them few: one per critical flow.
 
 ## 5. Check and record

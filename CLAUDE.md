@@ -33,8 +33,9 @@ App (src/main.tsx)
 Code for a feature lives in `src/features/{feature}/` (api, hooks, context, store, types, utils, components,
 views, routes). App-wide code lives in `src/components` (`_app/` for components that change app-level state; they
 always live there, never in a feature),
-`src/store`, `src/providers`, `src/hooks`, `src/layouts`, `src/lib` and `src/app` (error classes, the HTTP client).
-Details: [Architecture](Docs/guides/architecture/README.md).
+`src/store`, `src/providers`, `src/hooks`, `src/layouts`, `src/lib`, `src/app` (error classes, the HTTP client) and
+`src/mocks` (the mock API, once one is built from a Postman collection). Details:
+[Architecture](Docs/guides/architecture/README.md).
 
 ## Must-follow rules
 
@@ -60,8 +61,10 @@ Details: [Architecture](Docs/guides/architecture/README.md).
   Context values are `type {Name}ContextValue`.
 - Folders are kebab-case. Files are kebab-case with a suffix: `.component.tsx`, `.view.tsx`, `.layout.tsx`,
   `.slice.ts`, `.route.tsx`, `.service.ts`, `.context.ts`, `.provider.tsx`, `.model.ts` (feature types), `.types.ts`
-  (shared types), `.utils.ts`, `.error.ts` (error classes). The exception is hooks, which are `use{HookName}.ts`
-  (provider hooks too). A file in `src/app/` that no suffix fits is plain kebab-case (`http-client.ts`).
+  (shared types), `.utils.ts`, `.error.ts` (error classes), `.handlers.ts` and `.fixtures.ts` (the mock API's
+  handlers and data, beside their service). The exception is hooks, which are `use{HookName}.ts` (provider hooks
+  too). A file in `src/app/` or `src/mocks/` that no suffix fits is plain kebab-case (`http-client.ts`,
+  `handlers.ts`).
 - Specs sit next to the file they test: `button.component.tsx` → `button.component.spec.tsx`. Shared test helpers
   live in `src/test/`. See [Testing](Docs/guides/testing/README.md).
 - Every file starts with the copyright header block (see [General guidelines](Docs/guides/general-guidelines/README.md)).
@@ -102,6 +105,7 @@ task.
 | [Store slice](Docs/guides/store-slice/README.md)               | Slice placement, slice pattern, thunks, app-wide and modal slices                         |
 | [Feature](Docs/guides/feature/README.md)                       | Designing a feature: concept, state, sections, views, when state changes                  |
 | [Testing](Docs/guides/testing/README.md)                       | Vitest specs, `renderWithProviders`, MSW, Playwright E2E                                  |
+| [Mock server](Docs/guides/mock-server/README.md)               | A mock API built from a Postman collection: MSW handlers for `dev:mock` and every spec    |
 | [Style](Docs/guides/style/README.md)                           | Styling rules and design-system setup; filling in the app's visual decisions by interview |
 
 Sections marked **TBD** in the guides are undecided. Ask the user before filling one in.
@@ -118,6 +122,7 @@ Plans for features and bug fixes go in `Docs/plans/`.
 | [`/hook`](.claude/skills/hook/SKILL.md)               | Skill | Using or writing a hook: app-wide, feature, provider (with its context and provider), library         |
 | [`/store-slice`](.claude/skills/store-slice/SKILL.md) | Skill | Adding or changing Redux state: slices, actions, thunks, registration, specs                          |
 | [`/feature`](.claude/skills/feature/SKILL.md)         | Skill | Designing and building a feature end to end; hands components, hooks and slices to the skills above   |
+| [`/mock-server`](.claude/skills/mock-server/SKILL.md) | Skill | Turning a Postman collection into the mock API (MSW handlers and fixtures), or updating it            |
 | [`code-reviewer`](.claude/agents/code-reviewer.md)    | Agent | Reviewing changes against the rules, the guides and the user's request. Runs only when the user asks. |
 
 Skills and guides don't link to each other: each skill carries its own copy of the rules it uses. So when one
@@ -129,4 +134,5 @@ changes, change its partner in the same change:
 | `hook`        | Hook guide; Architecture ("Where state lives"); Testing (hook specs)                                          |
 | `store-slice` | Store slice guide; Feature ("Server data"); Architecture ("Where state lives"); Testing (store slices)        |
 | `feature`     | Feature guide; Architecture ("Where state lives"); Testing                                                    |
-| All four      | General guidelines (coding and naming conventions, the copyright header)                                      |
+| `mock-server` | Mock server guide; Testing ("API calls")                                                                      |
+| All five      | General guidelines (coding and naming conventions, the copyright header)                                      |

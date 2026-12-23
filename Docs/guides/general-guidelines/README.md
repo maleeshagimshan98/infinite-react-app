@@ -13,6 +13,9 @@ tooling can't check.
    */
   ```
 
+  The one exception is a generated file that must not be edited: `public/mockServiceWorker.js` (see the
+  [Mock server guide](../mock-server/README.md)).
+
 - **TypeScript only.** Never use `any`. Use `unknown` and narrow it, a generic, or a real type.
 - **Components are named exports.** No `export default` for components (see [Component guide](../component/README.md)).
   Other modules may keep a default export. A store slice default-exports its reducer.
@@ -85,6 +88,8 @@ prefix of `components/_app`, which marks app-level components.
 | Store slice        | `{store-name}.slice.ts`          | `app-data.slice.ts`                                      |
 | Route              | `{route-name}.route.tsx`         | `home.route.tsx`                                         |
 | API service        | `{service-name}.service.ts`      | `user.service.ts`                                        |
+| Mock API handlers  | `{service-name}.handlers.ts`     | `order.handlers.ts` (beside `order.service.ts`)          |
+| Mock API data      | `{service-name}.fixtures.ts`     | `order.fixtures.ts` (beside `order.service.ts`)          |
 | Feature types      | `{name}.model.ts`                | `user.model.ts` (in `features/{feature}/types/`)         |
 | Shared types       | `{name}.types.ts`                | `breadcrumb.types.ts`                                    |
 | Utilities          | `{name}.utils.ts`                | `order-filter.utils.ts` (in `features/{feature}/utils/`) |
@@ -110,6 +115,9 @@ prefix of `components/_app`, which marks app-level components.
   `{name}.error.ts` file. App-wide ones live in `src/app/errors/`, a feature's own in `features/{feature}/api/errors/`.
 - **`src/app/`** holds app-level code that isn't UI (error classes, the HTTP client). A file there that no suffix
   in the table fits is plain kebab-case: `http-client.ts`.
+- **Mock API files:** a service's handlers and fixtures sit beside it (`order.handlers.ts`, `order.fixtures.ts`). The
+  files in `src/mocks/` that merge and serve them have plain kebab-case names (`handlers.ts`, `browser.ts`). See the
+  [Mock server guide](../mock-server/README.md).
 - **Views** live in `features/{feature}/views/`. The file is the kebab-cased view name: `LoginView` →
   `login.view.tsx`.
 - **Specs** sit next to the file they test. Shared test helpers live in `src/test/` with plain kebab-case names

@@ -29,7 +29,9 @@ src/features/{feature}/
 ├─ api/
 │  ├─ errors/       {name}.error.ts: the feature's error classes, extending InfiniteReactAppError
 │  ├─ base/         TBD: request logic of the feature's own (httpClient already covers the app-wide part)
-│  └─ {service-name}.service.ts  API classes (folder stays empty if there are none)
+│  ├─ {service-name}.service.ts  API classes (folder stays empty if there are none)
+│  ├─ {service-name}.handlers.ts the service's mock API handlers, from a Postman collection (Mock server guide)
+│  └─ {service-name}.fixtures.ts the mock API's data: the collection's saved examples
 ├─ hooks/           feature-only hooks, one per use{HookName}.ts file
 ├─ context/         feature-only contexts and providers
 ├─ store/           domain Redux slices and their thunks
