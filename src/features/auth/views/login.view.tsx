@@ -10,9 +10,12 @@ import { Button } from '@/components/button/button.component';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
+import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { setAccessToken, setCurrentUser } from '@/store/user/user.slice';
 
 const LoginView: React.FC = () => {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const [credentials, setCredentials] = useState({ email: '', password: '' });
 
   const handleLogin = async (): Promise<void> => {
@@ -24,7 +27,7 @@ const LoginView: React.FC = () => {
     }
 
     try {
-      const response = await axios.post('http://localhost:3000/api/v1/auth/login', {
+      const response = await axios.post(`${import.meta.env.VITE_API_URL}/auth/login`, {
         email,
         password,
       });
@@ -33,8 +36,9 @@ const LoginView: React.FC = () => {
         const customerId = response.data.data[0].id;
         const token = response.data.data[0].token;
 
-        localStorage.setItem('customerId', customerId);
-        localStorage.setItem('token', token);
+        // The login response carries no name yet (see Docs/BACKLOG.yml).
+        dispatch(setCurrentUser({ id: customerId, name: '' }));
+        dispatch(setAccessToken(token));
 
         toast.success('Login successful');
 

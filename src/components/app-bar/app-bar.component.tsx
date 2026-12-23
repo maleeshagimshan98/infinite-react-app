@@ -7,13 +7,14 @@ import { AppBarWrapper } from '@/components/_app/app-bar-wrapper/app-bar-wrapper
 import { FaAngleDoubleLeft, FaAngleDoubleRight } from 'react-icons/fa';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import type { IAppBarState, IAuthUser } from '@/store/app/app-data.slice';
+import type { IAppBarState } from '@/store/app/app-data.slice';
 import { setSideDrawerClose, setSideDrawerOpen } from '@/store/app/app-data.slice';
+import type { IAuthUser } from '@/store/user/user.slice';
 
 const AppBar: React.FC = () => {
   const position: IAppBarState['position'] = useAppSelector((state) => state.appData.appBar.position);
   const title: string | undefined = useAppSelector((state) => state.appData.appBar.title);
-  const user: IAuthUser | undefined = useAppSelector((state) => state.appData.user);
+  const user: IAuthUser | null = useAppSelector((state) => state.user.currentUser);
   const sideDrawerOpenStatus: boolean = useAppSelector((state) => state.appData.sideDrawer.isOpen);
   const dispatch = useAppDispatch();
   const toggleSideDrawer = (): void => {

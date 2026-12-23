@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import appDataReducer, { setSideDrawerOpen, type IAppDataState } from '@/store/app/app-data.slice';
+import userReducer, { setCurrentUser } from '@/store/user/user.slice';
 import { SideMenu } from '@/components/side-menu/side-menu.component';
 import { renderWithProviders } from '@/test/test-utils';
 
@@ -34,9 +35,9 @@ describe('SideMenu', () => {
   });
 
   it('offers Logout when a user is signed in', () => {
-    const appData: IAppDataState = { ...openDrawerState(), user: { id: '1', name: 'Ada' } };
+    const user = userReducer(undefined, setCurrentUser({ id: '1', name: 'Ada' }));
 
-    renderWithProviders(<SideMenu />, { preloadedState: { appData } });
+    renderWithProviders(<SideMenu />, { preloadedState: { appData: openDrawerState(), user } });
 
     expect(screen.getByRole('link', { name: 'Logout' })).toHaveAttribute('href', '/auth/logout');
     expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();

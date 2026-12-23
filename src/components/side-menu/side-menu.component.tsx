@@ -10,13 +10,13 @@ import type { MenuItem } from '@/components/side-menu/side-menu-item.component';
 import { SideDrawer } from '@/components/_app/side-drawer/side-drawer.component';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import type { IAuthUser } from '@/store/app/app-data.slice';
 import { setSideDrawerClose } from '@/store/app/app-data.slice';
+import type { IAuthUser } from '@/store/user/user.slice';
 
 const SideMenu: React.FC = () => {
   const appName = import.meta.env.VITE_APP_NAME;
   const [activeItem, setActiveItem] = useState<string>('');
-  const user: IAuthUser | undefined = useAppSelector((state) => state.appData.user);
+  const user: IAuthUser | null = useAppSelector((state) => state.user.currentUser);
   const dispatch = useAppDispatch();
 
   const handleClose = (): void => {

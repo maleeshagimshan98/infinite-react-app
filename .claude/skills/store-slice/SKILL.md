@@ -19,12 +19,11 @@ Work through the steps in order. Write no code until step 3 is settled.
 - **The app-wide slice that exists**, `src/store/app/app-data.slice.ts`: slice name `appdata`, registered as
   `appData`, so components read `state.appData.…`.
 
-  | Field              | Type                         | Initial value                                                                                                |
-  | ------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
-  | `user`             | `IAuthUser` (`{ id, name }`) | not set                                                                                                      |
-  | `appBar`           | `IAppBarState`               | `{ position: 'TOP', title: 'Home State', showBackButton: true, breadcrumb: [{ label: 'Home', path: '/' }] }` |
-  | `sideDrawer`       | `ISideDrawerState`           | `{ isOpen: false }`                                                                                          |
-  | `isOverlayPresent` | `boolean`                    | `false`                                                                                                      |
+  | Field              | Type               | Initial value                                                                                                |
+  | ------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------ |
+  | `appBar`           | `IAppBarState`     | `{ position: 'TOP', title: 'Home State', showBackButton: true, breadcrumb: [{ label: 'Home', path: '/' }] }` |
+  | `sideDrawer`       | `ISideDrawerState` | `{ isOpen: false }`                                                                                          |
+  | `isOverlayPresent` | `boolean`          | `false`                                                                                                      |
 
   | Action                    | Payload                   | What it changes                                                          |
   | ------------------------- | ------------------------- | ------------------------------------------------------------------------ |
@@ -39,12 +38,25 @@ Work through the steps in order. Write no code until step 3 is settled.
   | `setOverlayStatusTrue`    | —                         | Sets `isOverlayPresent` to `true`.                                       |
   | `setOverlayStatusFalse`   | —                         | Sets `isOverlayPresent` to `false`.                                      |
 
-  No action sets or clears `user` yet.
+- **The app-wide user slice**, `src/store/user/user.slice.ts`: slice name `user`, registered as `user`, so
+  components read `state.user.…`. It holds the logged-in user and the tokens, in memory only (never localStorage).
 
-- **Planned, not built.** Both need the user's confirmation before any code:
-  - **`store/user`**: `currentUser` (`unknown`, set through actions), `accessToken` (`string`), `refreshToken`
-    (`string`); actions to set the current user and log the user out. `appData` already has a `user` field, so
-    where the current user lives is still to be decided.
+  | Field          | Type                                 | Initial value |
+  | -------------- | ------------------------------------ | ------------- |
+  | `currentUser`  | `IAuthUser \| null` (`{ id, name }`) | `null`        |
+  | `accessToken`  | `string`                             | `''`          |
+  | `refreshToken` | `string`                             | `''`          |
+
+  | Action            | Payload     | What it changes                                        |
+  | ----------------- | ----------- | ------------------------------------------------------ |
+  | `setCurrentUser`  | `IAuthUser` | Sets `currentUser`. `LoginView` dispatches it.         |
+  | `setAccessToken`  | `string`    | Sets `accessToken`. `LoginView` dispatches it.         |
+  | `setRefreshToken` | `string`    | Sets `refreshToken`.                                   |
+  | `logOutUser`      | —           | Back to the initial state. `LogoutView` dispatches it. |
+
+  Refreshing the access token is planned (`Docs/TODO.yml`), not built.
+
+- **Planned, not built.** Needs the user's confirmation before any code:
   - **The modal manager**: every active modal's state in the store. `IModalState` is `id: string | number`,
     `open: boolean` and a z-index (a positive integer). The slice state is `modalStates: IModalState[]` and
     `lastZIndex: number`. Its reducers: `addModal` (unique id, z-index `lastZIndex + 1`, push, update `lastZIndex`
@@ -94,7 +106,7 @@ what the request already answers, and say what you took from it.
 
 - Any new field, action or slice (that's what step 3 is for).
 - Changing or removing a field or action that existing code uses. Grep for it and list the callers.
-- Where the current user lives (`appData.user` or the planned `user` slice), and anything about the modal manager.
+- Anything about the modal manager.
 - A new dependency, a config change, or turning off a lint or type rule.
 
 ## 4. Write it

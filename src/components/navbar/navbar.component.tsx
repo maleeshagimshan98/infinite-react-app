@@ -6,12 +6,12 @@ import type React from 'react';
 import { FaAngleDoubleLeft, FaAngleDoubleRight } from 'react-icons/fa';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import type { IAuthUser } from '@/store/app/app-data.slice';
 import { setSideDrawerClose, setSideDrawerOpen } from '@/store/app/app-data.slice';
+import type { IAuthUser } from '@/store/user/user.slice';
 
 const Navbar: React.FC = () => {
   const title: string | undefined = useAppSelector((state) => state.appData.appBar.title);
-  const user: IAuthUser | undefined = useAppSelector((state) => state.appData.user);
+  const user: IAuthUser | null = useAppSelector((state) => state.user.currentUser);
   const sideDrawerOpenStatus: boolean = useAppSelector((state) => state.appData.sideDrawer.isOpen);
   const dispatch = useAppDispatch();
   const toggleSideDrawer = (): void => {

@@ -132,12 +132,11 @@ components read it as `state.appData.…`.
 
 **State**
 
-| Field              | Type                         | Initial value                                                                                                |
-| ------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `user`             | `IAuthUser` (`{ id, name }`) | not set                                                                                                      |
-| `appBar`           | `IAppBarState`               | `{ position: 'TOP', title: 'Home State', showBackButton: true, breadcrumb: [{ label: 'Home', path: '/' }] }` |
-| `sideDrawer`       | `ISideDrawerState`           | `{ isOpen: false }`                                                                                          |
-| `isOverlayPresent` | `boolean`                    | `false`                                                                                                      |
+| Field              | Type               | Initial value                                                                                                |
+| ------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `appBar`           | `IAppBarState`     | `{ position: 'TOP', title: 'Home State', showBackButton: true, breadcrumb: [{ label: 'Home', path: '/' }] }` |
+| `sideDrawer`       | `ISideDrawerState` | `{ isOpen: false }`                                                                                          |
+| `isOverlayPresent` | `boolean`          | `false`                                                                                                      |
 
 `IAppBarState` is `{ position: 'TOP' | 'BOTTOM'; title?; showBackButton; breadcrumb: IBreadcrumb[]; data? }`.
 
@@ -156,17 +155,31 @@ components read it as `state.appData.…`.
 | `setOverlayStatusTrue`    | —                         | Sets `isOverlayPresent` to `true`.                                       |
 | `setOverlayStatusFalse`   | —                         | Sets `isOverlayPresent` to `false`.                                      |
 
-No action sets or clears `user` yet.
+### `store/user`: user data (exists)
 
-### `store/user`: user data (planned)
+File: `src/store/user/user.slice.ts`. Slice name `user`, registered as `user` in the root reducer, so components
+read it as `state.user.…`. It holds the logged-in user and the tokens, in memory only: nothing writes them to
+localStorage, so a page reload logs the user out.
 
-- State:
-  - `currentUser`: `unknown`, set through actions;
-  - `accessToken`: `string`;
-  - `refreshToken`: `string`.
-- Actions: set the current user, log the user out.
-- `IAppDataState` already has a `user` field. Where the current user lives once this slice exists is still to be
-  decided when the slice is built. Ask the user then.
+**State**
+
+| Field          | Type                                 | Initial value |
+| -------------- | ------------------------------------ | ------------- |
+| `currentUser`  | `IAuthUser \| null` (`{ id, name }`) | `null`        |
+| `accessToken`  | `string`                             | `''`          |
+| `refreshToken` | `string`                             | `''`          |
+
+**Actions** (all named exports of `user.slice.ts`)
+
+| Action            | Payload     | What it changes                                        |
+| ----------------- | ----------- | ------------------------------------------------------ |
+| `setCurrentUser`  | `IAuthUser` | Sets `currentUser`. `LoginView` dispatches it.         |
+| `setAccessToken`  | `string`    | Sets `accessToken`. `LoginView` dispatches it.         |
+| `setRefreshToken` | `string`    | Sets `refreshToken`.                                   |
+| `logOutUser`      | —           | Back to the initial state. `LogoutView` dispatches it. |
+
+`AppBar`, `Navbar` and `SideMenu` read `currentUser`. Refreshing the access token is planned (`Docs/TODO.yml`), not
+built.
 
 ### Modal manager (planned)
 

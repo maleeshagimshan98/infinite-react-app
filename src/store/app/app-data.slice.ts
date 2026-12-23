@@ -5,11 +5,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { IBreadcrumb } from '@/components/_app/breadcrumb/breadcrumb.types';
 
-export interface IAuthUser {
-  id: string;
-  name: string;
-}
-
 export interface IAppBarState {
   position: 'TOP' | 'BOTTOM';
   title?: string | undefined;
@@ -23,7 +18,6 @@ export interface ISideDrawerState {
 }
 
 export interface IAppDataState {
-  user?: IAuthUser;
   appBar: IAppBarState;
   sideDrawer: ISideDrawerState;
   isOverlayPresent: boolean;

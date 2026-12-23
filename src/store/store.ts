@@ -4,9 +4,11 @@
 
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import appDataReducer from '@/store/app/app-data.slice';
+import userReducer from '@/store/user/user.slice';
 
 const rootReducer = combineReducers({
   appData: appDataReducer,
+  user: userReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;

@@ -8,31 +8,31 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast, ToastContainer } from 'react-toastify';
 import { Page } from '@/components/_app/page/page.component';
+import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { useAppSelector } from '@/hooks/useAppSelector';
+import { logOutUser } from '@/store/user/user.slice';
 
 const LogoutView: React.FC = () => {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const accessToken: string = useAppSelector((state) => state.user.accessToken);
 
   useEffect(() => {
+    // No token: nobody is logged in, or logOutUser has just cleared it. Don't send a second request.
+    if (!accessToken) {
+      return;
+    }
+
     const logoutUser = async (): Promise<void> => {
-      const token = localStorage.getItem('token');
-
-      //   if (!token) {
-      //     localStorage.removeItem("customerId");
-      //     navigate("/login");
-      //     return;
-      //   }
-
       try {
-        const logoutresponse = await axios.get('http://localhost:3000/api/v1/auth/logout', {
+        const logoutresponse = await axios.get(`${import.meta.env.VITE_API_URL}/auth/logout`, {
           headers: {
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${accessToken}`,
           },
         });
 
         if (logoutresponse.status === 204) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('customerId');
-          localStorage.clear();
+          dispatch(logOutUser());
           toast.success('Logout sucessfull');
 
           setTimeout(() => {
@@ -45,7 +45,7 @@ const LogoutView: React.FC = () => {
     };
 
     logoutUser();
-  }, [navigate]);
+  }, [accessToken, dispatch, navigate]);
 
   return (
     <Page>

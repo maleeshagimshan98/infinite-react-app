@@ -13,11 +13,10 @@ import appDataReducer, {
 const getInitialState = (): IAppDataState => appDataReducer(undefined, { type: 'unknown' });
 
 describe('appData slice', () => {
-  it('starts with the side drawer closed and no user', () => {
+  it('starts with the side drawer closed and no overlay', () => {
     const state = getInitialState();
 
     expect(state.sideDrawer.isOpen).toBe(false);
-    expect(state.user).toBeUndefined();
     expect(state.isOverlayPresent).toBe(false);
   });
 
